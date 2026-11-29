@@ -80,6 +80,7 @@ public record ProcessorSnapshot(
      * rs1Value, rs2Value, result, address, storeValue, loadedValue.
      * branchTaken, customSelected and regWrite use 0 for false and 1 for true.
      * XWSUM also uses doubledRs2 and tripledRs2 for its intermediate results.
+     * MAC also uses accValue (old rd, read in ID) and product (rs1 * rs2).
      * The decoder can supply opcode, funct3 and funct7 after decoding in ID.
      * Register numbers and source lines are already available from Instruction.
      */

@@ -266,8 +266,9 @@ public final class ProcessorChecks {
         Processor cpu = cpu(List.of(mem(0, Operation.LW, 1, 0, 0)));
         for (int i = 0; i < 4; i++) cpu.step();
         require(cpu.snapshot().status() == Status.ERROR, "Missing memory ignored");
-        try { cpu.loadProgram(List.of(reg(0, Operation.XWSUM, 1, 0, 0))); throw new AssertionError("Custom op silently accepted"); }
-        catch (IllegalArgumentException expected) { }
+        // XWSUM is now integrated (Member 2); its full checks are in team.riscv.isa.XwsumChecks.
+        cpu.loadProgram(List.of(reg(0, Operation.XWSUM, 1, 0, 0)));
+        require(cpu.programSize() == 1, "XWSUM program rejected");
     }
 
     private static void differential() {

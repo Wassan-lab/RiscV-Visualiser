@@ -13,6 +13,14 @@ The project is developed using Java Swing.
 
 ## Features
 
+### Assembly Editor and Parser
+- Editor with syntax highlighting for instructions, registers, numbers, labels and comments.
+- Supports ADD, SUB, ADDI, LW, SW, BEQ, BNE and the custom XWSUM and MAC.
+- Registers as x0–x31 or ABI names; decimal, hexadecimal and binary immediates; labels for branches.
+- Live error checking: red underlines, an error list and clear messages; Load is disabled until the code is valid.
+- Tags beside the line numbers show which pipeline stage each line is in while it runs.
+- Built-in example programs, including two baseline-versus-custom comparison pairs.
+
 ### 1. Processor Visualisation
 - Five-stage pipeline: IF, ID, EX, MEM, and WB.
 - Step, Run, Pause, and Reset controls.
@@ -36,7 +44,23 @@ The project is developed using Java Swing.
 - Measured speedup and execution-time visualisation.
 
 ### 4. Custom ISA Extension
-The custom-instruction and datapath module is reserved for final team integration.
+Two custom instructions in the RISC-V custom-0 opcode space (`0001011`), R-type format:
+
+| Instruction | Operation | funct3 | Example word |
+|---|---|---|---|
+| `XWSUM rd, rs1, rs2` | rd = rs1 + 3 × rs2 | 000 | `xwsum x3, x1, x2` = `0x0020818B` |
+| `MAC rd, rs1, rs2` | rd = rd + rs1 × rs2 (multiply-accumulate) | 001 | `mac x10, x5, x6` = `0x0062950B` |
+
+- The Custom instructions tab animates decoding (opcode, funct3, CustomSel) and the EX datapath step by step with the processor's real values.
+- MAC reads rd as its accumulator, so it uses a third register read port and stalls until that register is up to date.
+- Measured with the built-in examples at a 100 MHz modelled clock:
+
+| Comparison | Baseline | Custom | Speedup |
+|---|---|---|---|
+| x1 + 3 × x2 | 15 cycles (3 ADDs) | 9 cycles (XWSUM) | 1.667× |
+| Dot product of two 4-element vectors | 272 cycles (multiply by repeated addition) | 86 cycles (MAC) | 3.163× |
+
+To compare: open the baseline example, Run, then *Save baseline* in the Performance tab; open the custom example, Run, then *Save improved*.
 
 ## Technologies
 
@@ -74,25 +98,25 @@ java -jar dist/RiscV-Visualiser.jar
 
 ## Testing
 
-The current implementation has passed:
+`java Build.java test` builds the project and runs all nine test suites. The current implementation has passed:
 
-- 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks.
-- 14 processor test groups.
-- 7 processor UI test groups.
+- 14 processor test groups and 7 processor UI test groups (Member 1).
+- 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks (Member 3).
+- 154 parser, 21,010 XWSUM, 2,985 MAC, 66 editor, 33 datapath-view and 29 comparison checks (Member 2).
 
-Manual integration tests have also verified memory stores and loads, register updates, memory reset, performance metrics, and completed-run comparisons.
+Manual integration tests have also verified memory stores and loads, register updates, memory reset, performance metrics, the editor, the custom-instruction animation and both completed-run comparisons.
+
+Details: `docs/MEMBER3_TEST_RESULTS.md`, `docs/MEMBER2_TEST_RESULTS.md` and `docs/member1-pipeline-notes.md`.
 
 ## Shared Model Files
 
-- `Instruction.java` — Represents an instruction shared between the parser and processor.
+- `Instruction.java` — Represents an instruction shared between the parser and processor, including the custom XWSUM and MAC.
 - `ProcessorSnapshot.java` — Contains processor state, pipeline information, register values, and execution counters.
 - `MemoryAccess.java` — Defines the interface for memory reading, writing, resetting, and snapshots.
 
 ## Development Status
 
-The processor, register display, data-memory inspector, and performance components have been integrated and tested.
-
-Final team integration includes the assembly editor/parser, custom ISA extension and datapath, and validation of optimized-program comparisons.
+All components are integrated and tested: the assembly editor and parser, the processor and register display, the data-memory inspector, the performance and Amdahl's Law engine, and the custom ISA extension (XWSUM and MAC) with its datapath view.
 
 ## Course
 

@@ -82,7 +82,7 @@ public final class PipelinePanel extends JPanel {
             if (stage.stalled()) {
                 text.append("\n").append(stage.stallReason());
             } else {
-                for (String key : new String[] {"rs1Value", "rs2Value", "result", "address", "storeValue", "branchTaken"}) {
+                for (String key : new String[] {"rs1Value", "rs2Value", "accValue", "result", "address", "storeValue", "branchTaken"}) {
                     if (stage.values().containsKey(key)) text.append("\n").append(key).append(" = ").append(stage.values().get(key));
                 }
             }
@@ -96,7 +96,7 @@ public final class PipelinePanel extends JPanel {
     public static String format(Instruction instruction) {
         String operation = instruction.operation().name();
         return switch (instruction.operation()) {
-            case ADD, SUB, XWSUM -> operation + " x" + instruction.rd() + ", x" + instruction.rs1() + ", x" + instruction.rs2();
+            case ADD, SUB, XWSUM, MAC -> operation + " x" + instruction.rd() + ", x" + instruction.rs1() + ", x" + instruction.rs2();
             case ADDI -> operation + " x" + instruction.rd() + ", x" + instruction.rs1() + ", " + instruction.immediate();
             case LW -> operation + " x" + instruction.rd() + ", " + instruction.immediate() + "(x" + instruction.rs1() + ")";
             case SW -> operation + " x" + instruction.rs2() + ", " + instruction.immediate() + "(x" + instruction.rs1() + ")";
