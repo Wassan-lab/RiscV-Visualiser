@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import team.riscv.isa.InstructionEncoding;
+import team.riscv.isa.InstructionEncoding.ControlFields;
 import team.riscv.model.Instruction;
 import team.riscv.model.Instruction.Operation;
 import team.riscv.model.MemoryAccess;
@@ -70,9 +72,6 @@ public final class Processor {
             Instruction instruction = copy.get(i);
             if (instruction.address() != 4L * i) {
                 throw new IllegalArgumentException("Instruction addresses must be 0, 4, 8, ...");
-            }
-            if (instruction.operation() == Operation.XWSUM) {
-                throw new IllegalArgumentException("XWSUM needs Member 2's extension integration.");
             }
         }
         program = copy;
@@ -218,7 +217,22 @@ public final class Processor {
                     nextFetchAddress = (int) target;
                 }
             }
-            case XWSUM -> throw new IllegalStateException("Custom instruction is not integrated yet.");
+            case XWSUM -> {
+                // Custom datapath (Member 2): rs2 is shifted left by one, added back to itself,
+                // then added to rs1, all within EX. Intermediate values are kept for the animation.
+                int doubled = second << 1;
+                int tripled = doubled + second;
+                entry.values.put("doubledRs2", doubled);
+                entry.values.put("tripledRs2", tripled);
+                entry.values.put("result", first + tripled);
+            }
+            case MAC -> {
+                // Custom datapath (Member 2): multiply rs1 by rs2, then add the old rd (accumulator)
+                // read in ID. Java int multiplication keeps the low 32 bits, like RISC-V MUL.
+                int product = first * second;
+                entry.values.put("product", product);
+                entry.values.put("result", entry.values.get("accValue") + product);
+            }
         }
     }
 
@@ -228,13 +242,20 @@ public final class Processor {
         entry.stalled = false;
         entry.reason = "";
         entry.values.clear();
+        // Decoded control fields are known in ID even while operands are not ready yet.
+        ControlFields control = InstructionEncoding.controlFields(instruction.operation());
+        entry.values.put("opcode", control.opcode());
+        entry.values.put("funct3", control.funct3());
+        entry.values.put("funct7", control.funct7());
+        entry.values.put("customSelected", instruction.isCustom() ? 1 : 0);
         // WB is already visible to ID. EX and MEM still have pending writes.
         for (int i = 2; i <= 3; i++) {
             Entry producer = pipeline[i];
             if (producer == null || !producer.instruction.writesRegister()) continue;
             int destination = producer.instruction.rd();
             if (instruction.rs1() == destination
-                    || (instruction.usesRs2() && instruction.rs2() == destination)) {
+                    || (instruction.usesRs2() && instruction.rs2() == destination)
+                    || (instruction.readsRd() && instruction.rd() == destination)) { // MAC's accumulator
                 entry.stalled = true;
                 entry.reason = "Waiting for x" + destination + " to reach WB.";
                 return;
@@ -242,6 +263,7 @@ public final class Processor {
         }
         entry.values.put("rs1Value", registers.read(instruction.rs1()));
         if (instruction.usesRs2()) entry.values.put("rs2Value", registers.read(instruction.rs2()));
+        if (instruction.readsRd()) entry.values.put("accValue", registers.read(instruction.rd()));
         entry.values.put("regWrite", instruction.writesRegister() ? 1 : 0);
     }
 

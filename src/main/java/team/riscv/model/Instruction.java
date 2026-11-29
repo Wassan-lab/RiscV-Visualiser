@@ -11,7 +11,8 @@ package team.riscv.model;
  * Use NONE (-1) for an unused register and 0 for an unused immediate.
  *
  * Operand rules:
- * ADD, SUB, XWSUM: rd, rs1 and rs2 are used; immediate is 0.
+ * ADD, SUB, XWSUM, MAC: rd, rs1 and rs2 are used; immediate is 0.
+ * MAC also reads rd as its accumulator (see readsRd()).
  * ADDI, LW: rd, rs1 and immediate are used; rs2 is NONE.
  * SW: rs1 is the address base, rs2 is the value's register; rd is NONE.
  * BEQ, BNE: rs1 and rs2 are compared; rd is NONE.
@@ -20,8 +21,10 @@ package team.riscv.model;
  * immediate = target address - this instruction's address (in bytes).
  * The processor checks four-byte target alignment if the branch is taken.
  *
- * XWSUM is our proposed custom operation: rs1 + 3 * rs2, low 32 bits.
- * Its execution, encoding and datapath are implemented separately.
+ * Custom operations (Member 2, Module F), both using the custom-0 opcode:
+ * XWSUM: rd = rs1 + 3 * rs2, low 32 bits.
+ * MAC:   rd = rd + rs1 * rs2, low 32 bits (multiply-accumulate).
+ * Their execution, encoding and datapath are implemented separately.
  */
 public record Instruction(
         Operation operation, // Instruction name
@@ -35,7 +38,7 @@ public record Instruction(
     public static final int NONE = -1;
 
     public enum Operation {
-        ADD, SUB, ADDI, LW, SW, BEQ, BNE, XWSUM
+        ADD, SUB, ADDI, LW, SW, BEQ, BNE, XWSUM, MAC
     }
 
     // Check the data whenever an Instruction is created.
@@ -52,7 +55,7 @@ public record Instruction(
 
         checkRegister(rs1, "rs1");
         switch (operation) {
-            case ADD, SUB, XWSUM -> {
+            case ADD, SUB, XWSUM, MAC -> {
                 checkRegister(rd, "rd");
                 checkRegister(rs2, "rs2");
                 require(immediate == 0, "This operation has no immediate; use 0.");
@@ -86,6 +89,16 @@ public record Instruction(
     // Every supported operation uses rs1; only some also use rs2.
     public boolean usesRs2() {
         return rs2 != NONE;
+    }
+
+    // MAC adds to the old value of rd, so rd is also a source (a third register read).
+    public boolean readsRd() {
+        return operation == Operation.MAC;
+    }
+
+    // XWSUM and MAC use the custom datapath instead of the normal ALU.
+    public boolean isCustom() {
+        return operation == Operation.XWSUM || operation == Operation.MAC;
     }
 
     private static void checkRegister(int register, String name) {

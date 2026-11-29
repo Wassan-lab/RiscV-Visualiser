@@ -9,6 +9,16 @@ import javax.tools.ToolProvider;
 public class Build {
     private static final Path CLASSES = Path.of("build", "classes");
     private static final Path JAR = Path.of("dist", "RiscV-Visualiser.jar");
+    private static final List<String> TEST_SUITES = List.of(
+            "team.riscv.cpu.ProcessorChecks",      // Member 1: processor
+            "team.riscv.ui.UiChecks",              // Member 1: processor UI
+            "team.riscv.tests.Member3Tests",       // Member 3: memory, performance, Amdahl
+            "team.riscv.parser.ParserChecks",      // Member 2: parser
+            "team.riscv.isa.XwsumChecks",          // Member 2: XWSUM
+            "team.riscv.isa.MacChecks",            // Member 2: MAC
+            "team.riscv.ui.EditorChecks",          // Member 2: assembly editor
+            "team.riscv.ui.DatapathChecks",        // Member 2: custom datapath view
+            "team.riscv.ui.ComparisonChecks");     // Member 2: baseline vs. custom comparison
 
     public static void main(String[] args) throws Exception {
         String action = args.length == 0 ? "build" : args[0];
@@ -45,8 +55,12 @@ public class Build {
             Path tests = Path.of("build", "test-classes");
             Files.createDirectories(tests);
             compile(Path.of("src", "test", "java"), tests, CLASSES.toString());
-            runJava("-Djava.awt.headless=true", "-cp", CLASSES + java.io.File.pathSeparator + tests,
-                    "team.riscv.tests.Member3Tests");
+            // Every team test suite; any failure stops the build with a non-zero exit code.
+            for (String suite : TEST_SUITES) {
+                System.out.println("== " + suite);
+                runJava("-Djava.awt.headless=true", "-cp", CLASSES + java.io.File.pathSeparator + tests, suite);
+            }
+            System.out.println("All " + TEST_SUITES.size() + " test suites passed.");
         } else if (action.equals("run")) {
             runJava("-jar", JAR.toString());
         }
