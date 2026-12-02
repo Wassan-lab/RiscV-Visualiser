@@ -33,7 +33,6 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -72,8 +71,8 @@ import team.riscv.parser.ParseResult;
  * - Syntax highlighting for instructions, the custom XWSUM and MAC, registers, numbers, labels and comments.
  * - The text is parsed shortly after every edit. Mistakes get a red underline, a red line number,
  *   a hover tooltip and an entry in the error list (click it to jump to the line).
- * - "Load program" (or Ctrl+Enter) sends the parsed instructions to the processor. It is disabled
- *   while the code has errors, so a broken program is never loaded.
+ * - Selecting an example loads it immediately. Valid edits load after a short typing pause.
+ *   Errors prevent loading; the edit listener lets the controller pause and disable stale code.
  * - While the loaded code runs, the line numbers show which pipeline stage each line is in.
  */
 public final class AssemblyEditorPanel extends JPanel {
@@ -105,34 +104,58 @@ public final class AssemblyEditorPanel extends JPanel {
     private final DefaultListModel<ParseError> errorModel = new DefaultListModel<>();
     private final JList<ParseError> errorList = new JList<>(errorModel);
     private final JScrollPane errorScroll = new JScrollPane(errorList);
-    private final JButton loadButton = UiTheme.button("Load program", true);
     private final Timer refreshTimer = new Timer(150, event -> refreshNow());
     private final UndoManager undo = new UndoManager();
     private CompoundEdit grouping; // non-null while setText groups its edits
 
     private LoadListener listener = (program, workload) -> { };
+    private Runnable editListener = () -> { };
+    private boolean selectingExample;
     private ParseResult result = AssemblyParser.parse("");
     private String loadedText;               // the text currently running, or null
     private final Map<Integer, String> stageTags = new TreeMap<>(); // editor line -> "EX", ...
 
     public AssemblyEditorPanel() {
-        super(new BorderLayout(0, 12));
+        this(false);
+    }
+
+    /** Compact editor used below the pipeline in the integrated workspace. */
+    AssemblyEditorPanel(boolean compact) {
+        super(new BorderLayout(0, compact ? 6 : 12));
         setOpaque(false);
 
         String[] names = ExamplePrograms.ALL.stream().map(Example::name).toArray(String[]::new);
         examples = new JComboBox<>(names);
+        examples.setName("program-examples");
         UiTheme.styleCombo(examples);
 
         buildEditor();
-        add(header(), BorderLayout.NORTH);
+        add(compact ? compactHeader() : header(), BorderLayout.NORTH);
         add(editorScroll(), BorderLayout.CENTER);
-        add(footer(), BorderLayout.SOUTH);
+        JComponent footer = footer();
+        if (compact) {
+            errorScroll.setPreferredSize(new Dimension(100, 48));
+        }
+        add(footer, BorderLayout.SOUTH);
 
         refreshTimer.setRepeats(false);
+        examples.addActionListener(event -> {
+            if (!selectingExample && examples.getSelectedIndex() >= 0) openExample(examples.getSelectedIndex());
+        });
         refreshNow();
     }
 
     // ---- public API ----
+
+    private JComponent compactHeader() {
+        JPanel header = new JPanel(new BorderLayout(10, 0));
+        header.setOpaque(false);
+        header.add(UiTheme.label("Program", 16, true, UiTheme.INK), BorderLayout.WEST);
+        header.add(examples, BorderLayout.CENTER);
+        return header;
+    }
+
+    void setEditListener(Runnable listener) { editListener = java.util.Objects.requireNonNull(listener); }
 
     public void setLoadListener(LoadListener listener) {
         this.listener = listener == null ? (program, workload) -> { } : listener;
@@ -161,11 +184,15 @@ public final class AssemblyEditorPanel extends JPanel {
         refreshNow();
     }
 
-    /** Puts an example in the editor and loads it, as the old "Load example" button did. */
+    /** Selects and loads an example once without recursively firing the dropdown action. */
     public void openExample(int index) {
-        examples.setSelectedIndex(index);
-        setText(ExamplePrograms.ALL.get(index).source());
-        loadProgram();
+        selectingExample = true;
+        try {
+            examples.setSelectedIndex(index);
+            setText(ExamplePrograms.ALL.get(index).source());
+        } finally {
+            selectingExample = false;
+        }
     }
 
     /** Parses the code and, if it is valid, sends it to the processor. Returns true if loaded. */
@@ -175,11 +202,6 @@ public final class AssemblyEditorPanel extends JPanel {
             Toolkit.getDefaultToolkit().beep();
             return false;
         }
-        loadedText = text();
-        stageTags.clear();
-        listener.programLoaded(result.instructions(), workloadFor(loadedText));
-        updateStatus();
-        repaintAll();
         return true;
     }
 
@@ -207,7 +229,7 @@ public final class AssemblyEditorPanel extends JPanel {
     // ---- package-private hooks for EditorChecks ----
 
     ParseResult result() { return result; }
-    boolean loadEnabled() { return loadButton.isEnabled(); }
+    boolean loadEnabled() { return result.ok() && !result.instructions().isEmpty(); }
     String statusText() { return status.getText(); }
     String stageTag(int line) { return stageTags.get(line); }
     JTextPane editorComponent() { return editor; }
@@ -231,6 +253,11 @@ public final class AssemblyEditorPanel extends JPanel {
         for (ParseError error : result.errors()) errorModel.addElement(error);
         errorScroll.setVisible(!result.errors().isEmpty());
         if (loadedText != null && !loadedText.equals(text)) stageTags.clear();
+        if (result.ok() && !result.instructions().isEmpty() && !text.equals(loadedText)) {
+            loadedText = text;
+            stageTags.clear();
+            listener.programLoaded(result.instructions(), workloadFor(text));
+        }
         updateStatus();
         gutter.revalidate();
         revalidate();
@@ -246,16 +273,15 @@ public final class AssemblyEditorPanel extends JPanel {
             status.setText(errors == 1 ? "1 error: fix it to load the program." : errors + " errors: fix them to load the program.");
         } else if (count == 0) {
             status.setForeground(UiTheme.MUTED);
-            status.setText("Write RV32I code, or open an example.");
+            status.setText("Write supported assembly, or select an example.");
         } else if (loaded) {
             status.setForeground(GOOD);
             status.setText("Loaded: " + count + (count == 1 ? " instruction." : " instructions.") + " Use Step or Run.");
         } else {
             status.setForeground(UiTheme.INK);
             status.setText((loadedText == null ? "Ready: " : "Edited. ") + count
-                    + (count == 1 ? " instruction." : " instructions.") + " Press Load (Ctrl+Enter).");
+                    + (count == 1 ? " instruction." : " instructions.") + " Loading automatically.");
         }
-        loadButton.setEnabled(errors == 0 && count > 0);
     }
 
     /** A small lexer for colouring only; the parser decides what is valid. */
@@ -324,8 +350,14 @@ public final class AssemblyEditorPanel extends JPanel {
         editor.setToolTipText(""); // enables per-position tooltips
 
         document.addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { refreshTimer.restart(); }
-            @Override public void removeUpdate(DocumentEvent e) { refreshTimer.restart(); }
+            private void edited() {
+                loadedText = null;
+                stageTags.clear();
+                editListener.run();
+                refreshTimer.restart();
+            }
+            @Override public void insertUpdate(DocumentEvent e) { edited(); }
+            @Override public void removeUpdate(DocumentEvent e) { edited(); }
             @Override public void changedUpdate(DocumentEvent e) { } // colouring only
         });
         // Undo typing, not the colouring changes.
@@ -366,15 +398,11 @@ public final class AssemblyEditorPanel extends JPanel {
         header.setOpaque(false);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
         JLabel title = UiTheme.label("Program", 20, true, UiTheme.INK);
-        JLabel hint = UiTheme.label("Write RV32I assembly, or open an example.", 11, false, UiTheme.MUTED);
-        JButton open = UiTheme.button("Open", false);
-        open.setToolTipText("Replace the editor text with this example and load it (Ctrl+Z restores your code).");
-        open.addActionListener(event -> openExample(examples.getSelectedIndex()));
+        JLabel hint = UiTheme.label("Select an example or type supported assembly. Changes load automatically.", 11, false, UiTheme.MUTED);
 
         JPanel row = new JPanel(new BorderLayout(8, 0));
         row.setOpaque(false);
         row.add(examples, BorderLayout.CENTER);
-        row.add(open, BorderLayout.EAST);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 
         for (JComponent c : new JComponent[]{title, hint, row}) c.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -435,16 +463,8 @@ public final class AssemblyEditorPanel extends JPanel {
         errorScroll.setPreferredSize(new Dimension(100, 110));
         errorScroll.setVisible(false);
 
-        loadButton.setToolTipText("Parse the code and load it into the processor (Ctrl+Enter).");
-        loadButton.addActionListener(event -> loadProgram());
-
-        JPanel bottom = new JPanel(new BorderLayout(0, 8));
-        bottom.setOpaque(false);
-        bottom.add(status, BorderLayout.NORTH);
-        bottom.add(loadButton, BorderLayout.SOUTH);
-
         footer.add(errorScroll, BorderLayout.CENTER);
-        footer.add(bottom, BorderLayout.SOUTH);
+        footer.add(status, BorderLayout.SOUTH);
         return footer;
     }
 

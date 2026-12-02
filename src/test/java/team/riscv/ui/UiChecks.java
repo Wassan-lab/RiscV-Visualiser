@@ -43,7 +43,7 @@ public final class UiChecks {
                 require(!button("step").isEnabled() && !button("run").isEnabled(), "Empty program enabled");
                 panel.loadProgram(Member1Demo.example(0));
                 for (int i = 0; i < 4; i++) button("step").doClick(0);
-                JTable low = (JTable) find(panel, "registers-low");
+                JTable low = (JTable) find(panel, "registers");
                 require(low.getValueAt(1, 2).equals("0"), "Early register display");
                 button("step").doClick(0);
                 require(low.getValueAt(1, 1).equals("0x00000005") && low.getValueAt(1, 2).equals("5"), "WB display wrong");
@@ -61,11 +61,11 @@ public final class UiChecks {
             edt(() -> {
                 panel.loadProgram(List.of(new Instruction(Operation.ADDI, 31, 0, -1, -1, 0, 1)));
                 for (int i = 0; i < 5; i++) button("step").doClick(0);
-                JTable high = (JTable) find(panel, "registers-high");
-                JTable low = (JTable) find(panel, "registers-low");
-                require(high.getValueAt(15, 0).equals("x31") && high.getValueAt(15, 1).equals("0xFFFFFFFF")
-                        && high.getValueAt(15, 2).equals("-1"), "Signed/hex mapping failed");
-                require(low.getValueAt(0, 2).equals("0") && !low.isCellEditable(0, 1), "x0/editability failed");
+                JTable table = (JTable) find(panel, "registers");
+                require(table.getRowCount() == 32, "Register table must contain all 32 registers");
+                require(table.getValueAt(31, 0).equals("x31") && table.getValueAt(31, 1).equals("0xFFFFFFFF")
+                        && table.getValueAt(31, 2).equals("-1"), "Signed/hex mapping failed");
+                require(table.getValueAt(0, 2).equals("0") && !table.isCellEditable(0, 1), "x0/editability failed");
             });
             pass("All 32 register positions, signed decimal and hexadecimal");
 

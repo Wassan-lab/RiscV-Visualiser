@@ -11,13 +11,26 @@ The application allows users to observe instruction execution across a five-stag
 
 The project is developed using Java Swing.
 
+The workspace uses one side-by-side layout. The left pane keeps the execution
+controls, all five pipeline stages in one row, status and assembly editor visible
+without page scrolling. The right pane contains Registers, Memory, Performance
+and Custom instructions tabs. Drag the divider left or right to change pane
+widths while retaining the program, execution state and selected detail tab.
+Stage cards resize together; one continuous table lists x0–x31 and diagrams scale to fit.
+Long code, tables and performance forms can still scroll within their own views.
+In a shallow pane, the custom-instruction view collapses its encoding section to
+give the live diagram more space. Use the Encoding checkbox to expand it.
+
 ## Features
 
 ### Assembly Editor and Parser
 - Editor with syntax highlighting for instructions, registers, numbers, labels and comments.
 - Supports ADD, SUB, ADDI, LW, SW, BEQ, BNE and the custom XWSUM and MAC.
 - Registers as x0–x31 or ABI names; decimal, hexadecimal and binary immediates; labels for branches.
-- Live error checking: red underlines, an error list and clear messages; Load is disabled until the code is valid.
+- Selecting an example updates and loads it immediately; valid edits load automatically
+  after a 150 ms typing pause. Loading resets execution, registers and memory.
+- Live error checking: red underlines, an error list and clear messages. Editing pauses
+  execution; Step/Run stay disabled until the current code is valid and loaded.
 - Tags beside the line numbers show which pipeline stage each line is in while it runs.
 - Built-in example programs, including two baseline-versus-custom comparison pairs.
 
@@ -98,11 +111,13 @@ java -jar dist/RiscV-Visualiser.jar
 
 ## Testing
 
-`java Build.java test` builds the project and runs all nine test suites. The current implementation has passed:
+`java Build.java test` builds the project and runs all ten test suites. The current implementation has passed:
 
 - 14 processor test groups and 7 processor UI test groups (Member 1).
 - 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks (Member 3).
-- 154 parser, 21,010 XWSUM, 2,985 MAC, 66 editor, 33 datapath-view and 29 comparison checks (Member 2).
+- 154 parser, 21,010 XWSUM, 2,985 MAC, 73 editor, 33 datapath-view and 29 comparison checks (Member 2 and automatic-loading integration).
+- Workspace integration checks cover shared memory and custom-instruction updates,
+  layout changes during Run, and scrolling at desktop and smaller window sizes.
 
 Manual integration tests have also verified memory stores and loads, register updates, memory reset, performance metrics, the editor, the custom-instruction animation and both completed-run comparisons.
 

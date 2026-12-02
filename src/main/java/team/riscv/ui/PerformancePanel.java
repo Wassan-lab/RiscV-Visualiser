@@ -54,9 +54,9 @@ public final class PerformancePanel extends JPanel {
                 "Execution metrics  |  %.1f MHz simulated clock", clockHz / 1e6),
                 12, false, UiTheme.MUTED));
         content.add(Box.createVerticalStrut(18));
-        JPanel stats = new JPanel(new GridLayout(2, 3, 12, 12));
+        JPanel stats = new JPanel(ResponsiveLayout.grid(155, 3, 12));
         stats.setOpaque(false);
-        stats.setMaximumSize(new Dimension(Integer.MAX_VALUE, 184));
+        stats.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         addStat(stats, "Cycles", cycles);
         addStat(stats, "Completed", completed);
         addStat(stats, "CPI", cpi);
@@ -70,7 +70,7 @@ public final class PerformancePanel extends JPanel {
         amdahlCard.setLayout(new BoxLayout(amdahlCard, BoxLayout.Y_AXIS));
         amdahlCard.add(UiTheme.label("Amdahl's Law", 19, true, UiTheme.INK));
         amdahlCard.add(Box.createVerticalStrut(5));
-        amdahlCard.add(UiTheme.label("Estimate the overall speedup when part of a program improves.",
+        amdahlCard.add(ResponsiveLayout.text("Estimate the overall speedup when part of a program improves.",
                 12, false, UiTheme.MUTED));
         amdahlCard.add(Box.createVerticalStrut(17));
         fractionLabel.setFont(UiTheme.font(13, true));
@@ -103,7 +103,7 @@ public final class PerformancePanel extends JPanel {
         scale.add(fullLabel);
         amdahlCard.add(scale);
         amdahlCard.add(Box.createVerticalStrut(12));
-        JPanel factor = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JPanel factor = new JPanel(ResponsiveLayout.flow(FlowLayout.LEFT, 10));
         factor.setOpaque(false);
         factor.add(UiTheme.label("Speedup of improved portion", 12, false, UiTheme.MUTED));
         localSpeedup.setFont(UiTheme.font(13, false));
@@ -143,10 +143,10 @@ public final class PerformancePanel extends JPanel {
         compareCard.setLayout(new BoxLayout(compareCard, BoxLayout.Y_AXIS));
         compareCard.add(UiTheme.label("Run Comparison", 19, true, UiTheme.INK));
         compareCard.add(Box.createVerticalStrut(6));
-        compareCard.add(UiTheme.label("Compare completed runs with matching inputs and outputs.",
+        compareCard.add(ResponsiveLayout.text("Compare completed runs with matching inputs and outputs.",
                 12, false, UiTheme.MUTED));
         compareCard.add(Box.createVerticalStrut(14));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel buttons = new JPanel(ResponsiveLayout.flow(FlowLayout.LEFT, 8));
         buttons.setOpaque(false);
         JButton clear = UiTheme.button("Clear comparison", false);
         buttons.add(baselineButton);

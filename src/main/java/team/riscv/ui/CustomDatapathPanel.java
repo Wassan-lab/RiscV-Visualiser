@@ -73,9 +73,13 @@ public final class CustomDatapathPanel extends JPanel {
     private final JLabel stageLabel = UiTheme.label(" ", 12, true, ACTIVE);
     private final Timer exTimer;
 
-    private final JLabel formula = UiTheme.label(" ", 13, false, UiTheme.MUTED);
+    private final javax.swing.JTextArea formula = ResponsiveLayout.text(" ", 13, false, UiTheme.MUTED);
+    private final javax.swing.JTextArea title = ResponsiveLayout.text("Custom instructions: XWSUM and MAC", 22, true, UiTheme.INK);
     private final javax.swing.JButton showXwsum = UiTheme.button("XWSUM", false);
     private final javax.swing.JButton showMac = UiTheme.button("MAC", false);
+    private final javax.swing.JCheckBox showEncoding = new javax.swing.JCheckBox("Encoding", true);
+    private final JPanel encodingSection = new JPanel(new BorderLayout(0, 6));
+    private Boolean encodingChoice;
 
     private List<Instruction> program = List.of();
     private Operation preferred = Operation.XWSUM; // which custom instruction to show while none is running
@@ -116,6 +120,20 @@ public final class CustomDatapathPanel extends JPanel {
         });
 
         updateExplanation();
+    }
+
+    @Override public void doLayout() {
+        // Prioritise the live diagram in a shallow split. The user can always expand encoding.
+        boolean encodingVisible = encodingChoice != null ? encodingChoice : getHeight() >= 500;
+        boolean compact = getHeight() < 500;
+        title.setFont(UiTheme.font(compact ? 18 : 22, true));
+        formula.setVisible(getHeight() >= 360);
+        if (encodingSection.isVisible() != encodingVisible) {
+            encodingSection.setVisible(encodingVisible);
+            showEncoding.setSelected(encodingVisible);
+            revalidate();
+        }
+        super.doLayout();
     }
 
     // ---- public API ----
@@ -224,7 +242,6 @@ public final class CustomDatapathPanel extends JPanel {
         JPanel titles = new JPanel();
         titles.setOpaque(false);
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        JLabel title = UiTheme.label("Custom instructions: XWSUM and MAC", 22, true, UiTheme.INK);
         formula.setFont(UiTheme.mono(13));
         title.setAlignmentX(LEFT_ALIGNMENT);
         formula.setAlignmentX(LEFT_ALIGNMENT);
@@ -233,7 +250,7 @@ public final class CustomDatapathPanel extends JPanel {
         titles.add(formula);
 
         // Choose which instruction to show while neither is running.
-        JPanel chooser = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        JPanel chooser = new JPanel(ResponsiveLayout.flow(java.awt.FlowLayout.RIGHT, 4));
         chooser.setOpaque(false);
         chooser.add(UiTheme.label("Show:", 12, false, UiTheme.MUTED));
         showXwsum.setToolTipText("Show XWSUM while no custom instruction is running.");
@@ -242,14 +259,24 @@ public final class CustomDatapathPanel extends JPanel {
         showMac.addActionListener(event -> prefer(Operation.MAC));
         chooser.add(showXwsum);
         chooser.add(showMac);
+        showEncoding.setOpaque(false);
+        showEncoding.setFont(UiTheme.font(11, false));
+        showEncoding.setForeground(UiTheme.MUTED);
+        showEncoding.setToolTipText("Show or hide instruction encoding to give the live diagram more space.");
+        showEncoding.addActionListener(event -> {
+            encodingChoice = showEncoding.isSelected();
+            revalidate();
+            repaint();
+        });
+        chooser.add(showEncoding);
 
-        JPanel top = new JPanel(new BorderLayout());
+        JPanel top = new JPanel(ResponsiveLayout.pair(720, 0.60, 8));
         top.setOpaque(false);
-        top.add(titles, BorderLayout.CENTER);
-        top.add(chooser, BorderLayout.EAST);
+        top.add(titles);
+        top.add(chooser);
         card.add(top, BorderLayout.NORTH);
 
-        JPanel encoding = new JPanel(new BorderLayout(0, 6));
+        JPanel encoding = encodingSection;
         encoding.setOpaque(false);
         encoding.add(UiTheme.label("INSTRUCTION ENCODING (R-TYPE, CUSTOM-0 OPCODE)", 10, true, UiTheme.MUTED), BorderLayout.NORTH);
         encoding.add(encodingView, BorderLayout.CENTER);
@@ -271,9 +298,9 @@ public final class CustomDatapathPanel extends JPanel {
             case NONE -> {
                 stage = " ";
                 text = !programHasCustom()
-                        ? "The loaded program has no custom instruction. Open <b>x1 + 3*x2 with XWSUM</b> or"
-                          + " <b>Dot product with MAC</b> in the Processor tab, then press Step to follow it here."
-                        : "Press <b>Step</b> or <b>Run</b> on the Processor tab. When <b>" + PipelinePanel.format(ins)
+                        ? "The loaded program has no custom instruction. Select <b>x1 + 3*x2 with XWSUM</b> or"
+                          + " <b>Dot product with MAC</b> in the Program menu, then press Step to follow it here."
+                        : "Press <b>Step</b> or <b>Run</b> in the left workspace. When <b>" + PipelinePanel.format(ins)
                           + "</b> enters the pipeline, the parts it uses light up here.";
             }
             case IF -> {
@@ -341,7 +368,7 @@ public final class CustomDatapathPanel extends JPanel {
 
     /** Swing HTML cannot wrap to a percentage width, so wrap to the card's current width in pixels. */
     private void renderExplanation() {
-        int width = (int) ((datapathView.getWidth() > 0 ? datapathView.getWidth() - 20 : 860) / 1.3);
+        int width = Math.max(80, (int) ((datapathView.getWidth() > 0 ? datapathView.getWidth() - 20 : 860) / 1.3));
         explanation.setText("<html><div style='width:" + width + "px'>" + explanationBody + "</div></html>");
     }
 
@@ -372,11 +399,17 @@ public final class CustomDatapathPanel extends JPanel {
         private final int[] widths = {7, 5, 5, 3, 5, 7};
         private final int[] high = {31, 24, 19, 14, 11, 6};
 
-        @Override public Dimension getPreferredSize() { return new Dimension(900, 92); }
+        @Override public Dimension getPreferredSize() {
+            return new Dimension(900, Math.max(36, (int) (92 * Math.min(1, getWidth() > 0 ? getWidth() / 900.0 : 1))));
+        }
 
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             prepare(g);
+            double scale = Math.min(1.0, Math.min(getWidth() / 900.0, getHeight() / 92.0));
+            if (scale <= 0) { g.dispose(); return; }
+            g.scale(scale, scale);
+            double drawingWidth = getWidth() / scale;
             Instruction ins = shown();
             int word = InstructionEncoding.encode(ins);
             int[] fields = {word >>> 25, (word >>> 20) & 31, (word >>> 15) & 31, (word >>> 12) & 7, (word >>> 7) & 31, word & 127};
@@ -385,8 +418,8 @@ public final class CustomDatapathPanel extends JPanel {
             String[] meaning = {op, "x" + ins.rs2(), "x" + ins.rs1(), op, rdMeaning, "custom-0"};
 
             int hexWidth = 150;
-            double x = 0, unit = (getWidth() - hexWidth - 12) / 32.0;
-            int top = 4, h = getHeight() - 8;
+            double x = 0, unit = (drawingWidth - hexWidth - 12) / 32.0;
+            int top = 4, h = 84;
             boolean decoding = focus == Focus.ID;
             for (int i = 0; i < 6; i++) {
                 double w = widths[i] * unit;
@@ -413,7 +446,7 @@ public final class CustomDatapathPanel extends JPanel {
                 x += w;
             }
             g.setStroke(new BasicStroke(1f));
-            double hx = getWidth() - hexWidth;
+            double hx = drawingWidth - hexWidth;
             g.setColor(UiTheme.TINT);
             g.fillRoundRect((int) hx, top, hexWidth, h, 10, 10);
             g.setColor(UiTheme.LINE);
