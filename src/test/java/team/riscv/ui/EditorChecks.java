@@ -37,7 +37,39 @@ public final class EditorChecks {
             undoAndWorkloads();
             painting();
         });
+        automaticTyping();
         System.out.println("PASS: " + checks + " editor checks.");
+    }
+
+    /** Drive document events rather than setText's immediate parse to exercise the real typing timer. */
+    private static void automaticTyping() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<AssemblyEditorPanel> panel = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicInteger loads = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger immediate = new java.util.concurrent.atomic.AtomicInteger();
+        SwingUtilities.invokeAndWait(() -> {
+            AssemblyEditorPanel editor = new AssemblyEditorPanel();
+            panel.set(editor);
+            editor.setLoadListener((program, workload) -> {
+                check(SwingUtilities.isEventDispatchThread(), "Automatic load callback runs on EDT");
+                loads.incrementAndGet();
+                immediate.set(program.get(0).immediate());
+            });
+            editor.editorComponent().setText("addi x1, x0,");
+        });
+        Thread.sleep(250);
+        SwingUtilities.invokeAndWait(() -> {
+            check(loads.get() == 0 && panel.get().errorRows() > 0, "Typing invalid code never loads it");
+            panel.get().editorComponent().setText("addi x1, x0, 4");
+            panel.get().editorComponent().setText("addi x1, x0, 9");
+            check(loads.get() == 0, "Typing waits for the debounce timer");
+        });
+        long deadline = System.nanoTime() + 3_000_000_000L;
+        while (loads.get() == 0 && System.nanoTime() < deadline) Thread.sleep(20);
+        SwingUtilities.invokeAndWait(() -> {
+            check(loads.get() == 1 && immediate.get() == 9, "Typing loads only the latest valid program once");
+            panel.get().refreshNow();
+            check(loads.get() == 1, "Unchanged refresh does not reset execution");
+        });
     }
 
     private static void examples() {
@@ -88,7 +120,7 @@ public final class EditorChecks {
 
         editor.setText("addi x1, x0, 5\nadd x2, x1, x1");
         check(editor.loadEnabled() && editor.errorRows() == 0, "Fixing the code enables Load");
-        check(editor.statusText().startsWith("Ready: 2 instructions"), "Ready status counts instructions");
+        check(editor.statusText().startsWith("Loaded: 2 instructions"), "Valid edits load automatically");
     }
 
     private static void loadingSendsTheProgram() {
@@ -104,10 +136,12 @@ public final class EditorChecks {
         check(editor.statusText().startsWith("Loaded"), "Status says the code is loaded");
 
         editor.setText("addi x1, x0, 6\nadd x2, x1, x1");
-        check(editor.statusText().startsWith("Edited"), "Status notices edits after loading");
+        check(editor.statusText().startsWith("Loaded"), "Edited code loads automatically");
+        check(programs.size() == 2, "Changed code loads once; an explicit refresh does not duplicate a load");
 
         editor.openExample(5);
-        check(workloads.get(1).equals(ExamplePrograms.COMPARISON_WORKLOAD), "Opening an example loads it with its id");
+        check(workloads.get(2).equals(ExamplePrograms.COMPARISON_WORKLOAD), "Opening an example loads it with its id");
+        check(programs.size() == 3, "Example selection loads exactly once");
         check(editor.text().equals(ExamplePrograms.ALL.get(5).source()), "Opening an example shows its code");
     }
 
@@ -131,7 +165,8 @@ public final class EditorChecks {
 
         editor.setText(editor.text() + "\n");
         editor.showSnapshot(processor.step());
-        check(editor.stageTag(2) == null && editor.stageTag(5) == null, "Edited code hides stale stage tags");
+        check("IF".equals(editor.stageTag(2)) && editor.stageTag(5) == null,
+                "Edited code resets execution and shows the new program's first fetch");
 
         // A one-line loop can have the same line in two stages.
         editor.setLoadListener((program, workload) -> processor.loadProgram(program));

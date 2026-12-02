@@ -31,7 +31,7 @@ public final class MemoryPanel extends JPanel {
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(UiTheme.label("Data Memory", 26, true, UiTheme.INK), BorderLayout.NORTH);
-        JPanel jump = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        JPanel jump = new JPanel(ResponsiveLayout.flow(FlowLayout.RIGHT, 4));
         jump.setOpaque(false);
         JButton go = UiTheme.button("Go to address", true);
         addressInput.setFont(UiTheme.mono(13));
@@ -78,6 +78,18 @@ public final class MemoryPanel extends JPanel {
         }
         table.getColumnModel().getColumn(5).setMinWidth(100);
         table.getColumnModel().getColumn(6).setMinWidth(95);
+        table.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent event) {
+                boolean compact = table.getWidth() < 650;
+                table.setFont(UiTheme.mono(compact ? 10 : 13));
+                for (int i = 0; i < 7; i++) {
+                    table.getColumnModel().getColumn(i).setHeaderValue(compact
+                            ? new String[] {"Address", "+0", "+1", "+2", "+3", "Hex word", "Signed"}[i]
+                            : model.getColumnName(i));
+                }
+                table.getTableHeader().repaint();
+            }
+        });
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object value, boolean selected,
@@ -133,7 +145,7 @@ public final class MemoryPanel extends JPanel {
         add(tableCard, BorderLayout.CENTER);
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
-        bottom.add(UiTheme.label("4096 bytes  |  Little-endian  |  Blue highlight = SW this cycle",
+        bottom.add(ResponsiveLayout.text("4096 bytes  |  Little-endian  |  Blue highlight = SW this cycle",
                 12, false, UiTheme.MUTED), BorderLayout.NORTH);
         status.setFont(UiTheme.font(12, false));
         status.setForeground(UiTheme.BLUE);

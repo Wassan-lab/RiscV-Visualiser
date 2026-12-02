@@ -19,14 +19,18 @@ public final class PipelinePanel extends JPanel {
     private final JLabel[] states = new JLabel[5];
 
     public PipelinePanel() {
-        super(new BorderLayout(0, 12));
+        this(false);
+    }
+
+    PipelinePanel(boolean compact) {
+        super(new BorderLayout(0, compact ? 6 : 12));
         setOpaque(false);
         JPanel heading = new JPanel(new BorderLayout());
         heading.setOpaque(false);
         heading.add(UiTheme.label("Pipeline", 16, true, UiTheme.INK), BorderLayout.WEST);
         heading.add(UiTheme.label("One step = one clock cycle", 12, false, UiTheme.MUTED), BorderLayout.EAST);
         add(heading, BorderLayout.NORTH);
-        JPanel row = new JPanel(new GridLayout(1, 5, 10, 0));
+        JPanel row = new JPanel(compact ? new GridLayout(1, 5, 6, 0) : ResponsiveLayout.grid(150, 5, 10));
         row.setOpaque(false);
         String[] titles = {"IF", "ID", "EX", "MEM", "WB"};
         String[] names = {"Fetch", "Decode", "Execute", "Memory", "Write-back"};
@@ -34,21 +38,35 @@ public final class PipelinePanel extends JPanel {
             cards[i] = UiTheme.card();
             cards[i].setLayout(new BorderLayout(0, 10));
             cards[i].setPreferredSize(new Dimension(170, 172));
-            cards[i].setBorder(BorderFactory.createEmptyBorder(14, 12, 12, 12));
+            cards[i].setBorder(compact ? BorderFactory.createEmptyBorder(8, 6, 6, 6)
+                    : BorderFactory.createEmptyBorder(14, 12, 12, 12));
             JPanel title = new JPanel(new BorderLayout());
             title.setOpaque(false);
             title.add(UiTheme.label(titles[i], 15, true, UiTheme.BLUE), BorderLayout.WEST);
-            title.add(UiTheme.label(names[i], 11, false, UiTheme.MUTED), BorderLayout.EAST);
+            JLabel name = UiTheme.label(names[i], 11, false, UiTheme.MUTED);
+            name.setVisible(!compact);
+            title.add(name, BorderLayout.EAST);
+            if (compact) {
+                JPanel card = cards[i];
+                card.setName("pipeline-card-" + i);
+                card.setToolTipText(titles[i] + " — " + names[i]);
+                card.addComponentListener(new java.awt.event.ComponentAdapter() {
+                    @Override public void componentResized(java.awt.event.ComponentEvent event) {
+                        name.setVisible(card.getWidth() >= 145);
+                        card.revalidate();
+                    }
+                });
+            }
             details[i] = new JTextArea(7, 12);
             details[i].setName("stage-" + i);
             details[i].setEditable(false);
             details[i].setLineWrap(true);
             details[i].setWrapStyleWord(true);
             details[i].setOpaque(false);
-            details[i].setFont(UiTheme.mono(12));
+            details[i].setFont(UiTheme.mono(compact ? 10 : 12));
             details[i].setForeground(UiTheme.INK);
             details[i].setBorder(BorderFactory.createEmptyBorder());
-            states[i] = UiTheme.label("Empty", 11, true, UiTheme.MUTED);
+            states[i] = UiTheme.label("Empty", compact ? 10 : 11, true, UiTheme.MUTED);
             states[i].setName("stage-state-" + i);
             cards[i].add(title, BorderLayout.NORTH);
             cards[i].add(details[i], BorderLayout.CENTER);

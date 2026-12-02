@@ -4,8 +4,6 @@ import java.awt.Color;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Component;
-import java.awt.Font;
-import java.awt.GridLayout;
 import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
@@ -19,8 +17,7 @@ import team.riscv.model.ProcessorSnapshot;
 public final class RegisterPanel extends JPanel {
     private int[] registers = new int[32];
     private Map<Integer, Integer> writes = Map.of();
-    private final RegisterModel low = new RegisterModel(0);
-    private final RegisterModel high = new RegisterModel(16);
+    private final RegisterModel model = new RegisterModel();
 
     public RegisterPanel() {
         super(new BorderLayout(0, 12));
@@ -30,28 +27,26 @@ public final class RegisterPanel extends JPanel {
         heading.add(UiTheme.label("Registers", 16, true, UiTheme.INK), BorderLayout.WEST);
         heading.add(UiTheme.label("Blue row = written at WB", 12, false, UiTheme.BLUE), BorderLayout.EAST);
         add(heading, BorderLayout.NORTH);
-        JPanel tables = UiTheme.card();
-        tables.setLayout(new GridLayout(1, 2, 24, 0));
-        tables.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        tables.add(table(low, "registers-low"));
-        tables.add(table(high, "registers-high"));
-        add(tables, BorderLayout.CENTER);
+        JPanel card = UiTheme.card();
+        card.setLayout(new BorderLayout());
+        card.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        card.add(table(), BorderLayout.CENTER);
+        add(card, BorderLayout.CENTER);
     }
 
     public void updateSnapshot(ProcessorSnapshot snapshot) {
         registers = snapshot.registers();
         writes = snapshot.registerWrites();
-        low.fireTableDataChanged();
-        high.fireTableDataChanged();
+        model.fireTableDataChanged();
     }
 
-    private JScrollPane table(RegisterModel model, String name) {
+    private JScrollPane table() {
         JTable table = new JTable(model);
-        table.setName(name);
+        table.setName("registers");
         table.setFont(UiTheme.mono(12));
         table.setRowHeight(20);
         table.setBackground(UiTheme.WHITE);
-        table.setPreferredScrollableViewportSize(new Dimension(440, 16 * 20));
+        table.setPreferredScrollableViewportSize(new Dimension(440, 32 * 20));
         table.setFillsViewportHeight(true);
         table.setShowVerticalLines(false);
         table.setGridColor(new Color(239, 244, 250));
@@ -77,7 +72,7 @@ public final class RegisterPanel extends JPanel {
             public Component getTableCellRendererComponent(JTable t, Object value,
                     boolean selected, boolean focus, int row, int column) {
                 super.getTableCellRendererComponent(t, value, false, false, row, column);
-                int register = model.offset + row;
+                int register = row;
                 setBackground(writes.containsKey(register) ? UiTheme.WRITE
                         : row % 2 == 0 ? Color.WHITE : new Color(250, 252, 255));
                 setForeground(register == 0 ? UiTheme.MUTED : UiTheme.INK);
@@ -95,9 +90,7 @@ public final class RegisterPanel extends JPanel {
     }
 
     private final class RegisterModel extends AbstractTableModel {
-        private final int offset;
-        RegisterModel(int offset) { this.offset = offset; }
-        public int getRowCount() { return 16; }
+        public int getRowCount() { return 32; }
         public int getColumnCount() { return 3; }
         public String getColumnName(int column) {
             return switch (column) {
@@ -107,7 +100,7 @@ public final class RegisterPanel extends JPanel {
             };
         }
         public Object getValueAt(int row, int column) {
-            int register = offset + row;
+            int register = row;
             return switch (column) {
                 case 0 -> "x" + register + (register == 0 ? " (zero)" : "");
                 case 1 -> String.format("0x%08X", registers[register]);

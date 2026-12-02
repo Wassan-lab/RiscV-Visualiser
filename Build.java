@@ -18,7 +18,8 @@ public class Build {
             "team.riscv.isa.MacChecks",            // Member 2: MAC
             "team.riscv.ui.EditorChecks",          // Member 2: assembly editor
             "team.riscv.ui.DatapathChecks",        // Member 2: custom datapath view
-            "team.riscv.ui.ComparisonChecks");     // Member 2: baseline vs. custom comparison
+            "team.riscv.ui.ComparisonChecks",      // Member 2: baseline vs. custom comparison
+            "team.riscv.ui.WorkspaceChecks");      // Shared execution/detail layout integration
 
     public static void main(String[] args) throws Exception {
         String action = args.length == 0 ? "build" : args[0];
