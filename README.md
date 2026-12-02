@@ -2,6 +2,7 @@
 
 **CCEN 350 — Computer Architecture**  
 **Term Project: Interactive RISC-V Architectural Visualizer & Simulator**
+**Team members: Nada Raslan 100065544, Wassan Awadallah 100067154, Nada Almaazmi 100066099**
 
 ## Project Overview
 
