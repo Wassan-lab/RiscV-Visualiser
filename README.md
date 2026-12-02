@@ -1,8 +1,9 @@
 # RISC-V Visualiser
 
-**CCEN 350 — Computer Architecture**  
-**Term Project: Interactive RISC-V Architectural Visualizer & Simulator**
-**Team members: Nada Raslan 100065544, Wassan Awadallah 100067154, Nada Almaazmi 100066099**
+**CCEN 350 | Computer Architecture & Organization**  
+**Final Project:** Interactive RISC-V Architectural Visualizer & Simulator
+
+**Team members:** Nada Raslan 100065544, Wassan Awadallah 100067154, Nada Almaazmi 100066099
 
 ## Project Overview
 
@@ -133,7 +134,3 @@ Details: `docs/MEMBER3_TEST_RESULTS.md`, `docs/MEMBER2_TEST_RESULTS.md` and `doc
 ## Development Status
 
 All components are integrated and tested: the assembly editor and parser, the processor and register display, the data-memory inspector, the performance and Amdahl's Law engine, and the custom ISA extension (XWSUM and MAC) with its datapath view.
-
-## Course
-
-CCEN 350 — Computer Architecture
