@@ -22,11 +22,18 @@ public final class PerformancePanel extends JPanel {
     private final JLabel runStatus = new JLabel("READY");
     private final JLabel theoretical = new JLabel();
     private final JLabel theoreticalDetail = new JLabel();
+    private final JLabel measuredValue = new JLabel("—");
+    private final JTextArea measuredMeaning = help("Save both runs to see the result.", 1);
+    private final JTextArea comparisonNote = help("Save two completed runs to compare.", 1);
+    private final AmdahlBars amdahlBars = new AmdahlBars();
     private final JLabel measured = new JLabel("Measured speedup: —");
     private final JLabel comparisonStatus = new JLabel("Save two completed runs to compare.");
     private final JSlider affected = new JSlider(0, 100, 50);
     private final JSpinner localSpeedup = new JSpinner(new SpinnerNumberModel(2.0, 1.0, 100.0, 0.5));
-    private final JLabel fractionLabel = new JLabel();
+    private final JTextArea fractionLabel = help("", 1);
+    private final JTextArea captureHint = help("Finish a program in the processor panel to enable saving.", 1);
+    private final JTextArea baselineSummary = help("Baseline: not saved yet", 1);
+    private final JTextArea improvedSummary = help("Improved: not saved yet", 1);
     private final JButton baselineButton = UiTheme.button("Save baseline", true);
     private final JButton improvedButton = UiTheme.button("Save improved", false);
     private final ComparisonBars bars = new ComparisonBars();
@@ -41,40 +48,40 @@ public final class PerformancePanel extends JPanel {
         this.clockHz = clockHz;
         setLayout(new BorderLayout());
         setBackground(UiTheme.PAGE);
-        setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         JPanel content = new JPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         content.setOpaque(false);
         add(content, BorderLayout.NORTH);
 
-        JLabel heading = UiTheme.label("Performance", 26, true, UiTheme.INK);
+        JLabel heading = UiTheme.label("Performance", 24, true, UiTheme.INK);
         content.add(heading);
         content.add(Box.createVerticalStrut(5));
-        content.add(UiTheme.label(String.format(Locale.ROOT,
-                "Execution metrics  |  %.1f MHz simulated clock", clockHz / 1e6),
+        content.add(ResponsiveLayout.text(String.format(Locale.ROOT,
+                "Current run  |  %.1f MHz assumed clock", clockHz / 1e6),
                 12, false, UiTheme.MUTED));
-        content.add(Box.createVerticalStrut(18));
-        JPanel stats = new JPanel(ResponsiveLayout.grid(155, 3, 12));
+        content.add(help("These measurements update when you Step or Run a program in the processor panel.", 1));
+        content.add(Box.createVerticalStrut(10));
+        JPanel stats = new JPanel(ResponsiveLayout.grid(165, 3, 8));
         stats.setOpaque(false);
         stats.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         addStat(stats, "Cycles", cycles);
-        addStat(stats, "Completed", completed);
+        addStat(stats, "Completed instructions", completed);
         addStat(stats, "CPI", cpi);
         addStat(stats, "IPC", ipc);
-        addStat(stats, "Execution time", time);
+        addStat(stats, "Simulated execution time", time);
         addStat(stats, "Status", runStatus);
         content.add(stats);
-        content.add(Box.createVerticalStrut(18));
+        content.add(help("CPI = cycles per instruction. IPC = instructions per cycle. Time is simulated execution time.", 2));
+        content.add(Box.createVerticalStrut(10));
 
         JPanel amdahlCard = UiTheme.card();
         amdahlCard.setLayout(new BoxLayout(amdahlCard, BoxLayout.Y_AXIS));
-        amdahlCard.add(UiTheme.label("Amdahl's Law", 19, true, UiTheme.INK));
+        amdahlCard.add(UiTheme.label("Amdahl’s Law · prediction", 17, true, UiTheme.INK));
         amdahlCard.add(Box.createVerticalStrut(5));
-        amdahlCard.add(ResponsiveLayout.text("Estimate the overall speedup when part of a program improves.",
-                12, false, UiTheme.MUTED));
-        amdahlCard.add(Box.createVerticalStrut(17));
-        fractionLabel.setFont(UiTheme.font(13, true));
-        fractionLabel.setForeground(UiTheme.INK);
+        amdahlCard.add(help("Theoretical estimate · independent of the current run.", 2));
+        amdahlCard.add(Box.createVerticalStrut(8));
+        styleInputLabel(fractionLabel);
         amdahlCard.add(fractionLabel);
         amdahlCard.add(Box.createVerticalStrut(8));
         affected.setOpaque(true);
@@ -84,6 +91,7 @@ public final class PerformancePanel extends JPanel {
         affected.setPaintTicks(false);
         affected.setPaintLabels(false);
         affected.setUI(new SmoothSliderUI(affected));
+        affected.setToolTipText("Percentage of original execution time spent in the portion you want to improve.");
         affected.addChangeListener(e -> affected.repaint());
         affected.setPreferredSize(new Dimension(420, 34));
         affected.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
@@ -105,8 +113,10 @@ public final class PerformancePanel extends JPanel {
         amdahlCard.add(Box.createVerticalStrut(12));
         JPanel factor = new JPanel(ResponsiveLayout.flow(FlowLayout.LEFT, 10));
         factor.setOpaque(false);
-        factor.add(UiTheme.label("Speedup of improved portion", 12, false, UiTheme.MUTED));
-        localSpeedup.setFont(UiTheme.font(13, false));
+        JTextArea speedupLabel = help("2. Speedup of that portion", 1);
+        styleInputLabel(speedupLabel);
+        amdahlCard.add(speedupLabel);
+        localSpeedup.setFont(UiTheme.font(13, true));
         localSpeedup.setPreferredSize(new Dimension(82, 34));
         localSpeedup.setUI(new CleanSpinnerUI());
         localSpeedup.setBorder(BorderFactory.createLineBorder(UiTheme.LINE));
@@ -116,14 +126,17 @@ public final class PerformancePanel extends JPanel {
         speedupField.setBackground(UiTheme.WHITE);
         speedupField.setHorizontalAlignment(JTextField.CENTER);
         speedupField.setBorder(BorderFactory.createEmptyBorder(3, 6, 3, 2));
+        localSpeedup.setToolTipText("2× means the selected portion takes half as long; the rest stays unchanged.");
+        speedupField.setToolTipText(localSpeedup.getToolTipText());
         factor.add(localSpeedup);
+        factor.add(UiTheme.label("× faster", 12, false, UiTheme.MUTED));
         amdahlCard.add(factor);
         amdahlCard.add(Box.createVerticalStrut(16));
         JPanel resultCard = new JPanel(new BorderLayout(0, 6));
         resultCard.setBackground(UiTheme.TINT);
         resultCard.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
         resultCard.add(UiTheme.label("THEORETICAL OVERALL SPEEDUP", 11, true, UiTheme.MUTED), BorderLayout.NORTH);
-        theoretical.setFont(UiTheme.font(20, true));
+        theoretical.setFont(UiTheme.font(30, true));
         theoretical.setForeground(UiTheme.BLUE);
         JPanel resultCenter = new JPanel(new BorderLayout(0, 3));
         resultCenter.setOpaque(false);
@@ -134,18 +147,24 @@ public final class PerformancePanel extends JPanel {
         theoreticalDetail.setVisible(false);
         resultCenter.add(theoreticalDetail, BorderLayout.SOUTH);
         resultCard.add(resultCenter, BorderLayout.CENTER);
-        resultCard.add(UiTheme.label("S = 1 / ((1 - f) + f / s)", 11, false, UiTheme.MUTED), BorderLayout.SOUTH);
+
         amdahlCard.add(resultCard);
-        content.add(amdahlCard);
-        content.add(Box.createVerticalStrut(18));
+        amdahlCard.add(Box.createVerticalStrut(8));
+        amdahlCard.add(help("Illustration · starting time: 100 seconds", 1));
+        amdahlCard.add(amdahlBars);
+        JTextArea formula = help("S = 1 / ((1 − f) + f / s)", 1);
+        formula.setToolTipText("f = fraction of original execution time affected; s = speedup of that portion.");
+        amdahlCard.add(formula);
 
         JPanel compareCard = UiTheme.card();
         compareCard.setLayout(new BoxLayout(compareCard, BoxLayout.Y_AXIS));
-        compareCard.add(UiTheme.label("Run Comparison", 19, true, UiTheme.INK));
+        compareCard.add(UiTheme.label("Compare completed runs", 17, true, UiTheme.INK));
         compareCard.add(Box.createVerticalStrut(6));
-        compareCard.add(ResponsiveLayout.text("Compare completed runs with matching inputs and outputs.",
-                12, false, UiTheme.MUTED));
-        compareCard.add(Box.createVerticalStrut(14));
+        compareCard.add(help("Use two versions of the same task with the same inputs.", 1));
+        compareCard.add(Box.createVerticalStrut(8));
+        compareCard.add(help("1. Run the baseline until FINISHED → Save baseline.\n2. Run its matching custom version until FINISHED → Save improved.\n3. Read the speedup below: above 1× means faster.", 3));
+        compareCard.add(help("Example pairs: x1 + 3*x2 with ADD / XWSUM, or dot product with ADD loops / MAC.", 1));
+        compareCard.add(Box.createVerticalStrut(4));
         JPanel buttons = new JPanel(ResponsiveLayout.flow(FlowLayout.LEFT, 8));
         buttons.setOpaque(false);
         JButton clear = UiTheme.button("Clear comparison", false);
@@ -153,17 +172,56 @@ public final class PerformancePanel extends JPanel {
         buttons.add(improvedButton);
         buttons.add(clear);
         compareCard.add(buttons);
+        captureHint.setFont(UiTheme.font(12, false));
+        captureHint.setForeground(UiTheme.MUTED);
+        compareCard.add(Box.createVerticalStrut(6));
+        compareCard.add(captureHint);
+        baselineSummary.setFont(UiTheme.font(12, true));
+        improvedSummary.setFont(UiTheme.font(12, true));
+        baselineSummary.setForeground(UiTheme.INK);
+        improvedSummary.setForeground(UiTheme.INK);
+        compareCard.add(Box.createVerticalStrut(10));
+        compareCard.add(baselineSummary);
+        compareCard.add(improvedSummary);
         compareCard.add(Box.createVerticalStrut(12));
-        measured.setFont(UiTheme.font(17, true));
-        measured.setForeground(UiTheme.BLUE);
-        comparisonStatus.setFont(UiTheme.font(12, false));
-        comparisonStatus.setForeground(UiTheme.MUTED);
+        JPanel measuredCard = new JPanel(new BorderLayout(0, 6));
+        measuredCard.setBackground(UiTheme.TINT);
+        measuredCard.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        measuredCard.add(UiTheme.label("MEASURED SPEEDUP", 11, true, UiTheme.MUTED), BorderLayout.NORTH);
+        measuredValue.setFont(UiTheme.font(30, true));
+        measuredValue.setForeground(UiTheme.BLUE);
+        measuredCard.add(measuredValue, BorderLayout.CENTER);
+        measuredCard.add(measuredMeaning, BorderLayout.SOUTH);
+        compareCard.add(measuredCard);
+        // Keep these descriptions available to the existing integration checks.
+        measured.setVisible(false);
+        comparisonStatus.setVisible(false);
         compareCard.add(measured);
-        compareCard.add(Box.createVerticalStrut(4));
         compareCard.add(comparisonStatus);
-        compareCard.add(Box.createVerticalStrut(8));
+        compareCard.add(Box.createVerticalStrut(6));
+        compareCard.add(comparisonNote);
+        compareCard.add(Box.createVerticalStrut(6));
         compareCard.add(bars);
-        content.add(compareCard);
+        measured.setToolTipText("Baseline time divided by improved time. Above 1 means faster; below 1 means slower.");
+        baselineButton.setToolTipText("Remember this completed run in the app as the original version.");
+        improvedButton.setToolTipText("Remember this completed run in the app as the improved version.");
+        JTabbedPane tools = new JTabbedPane() {
+            @Override public Dimension getPreferredSize() {
+                Dimension size = super.getPreferredSize();
+                // Use the active page height; the workspace supplies the only scrollbar.
+                Component selected = getSelectedComponent();
+                if (selected != null) size.height = selected.getPreferredSize().height + 36;
+                return size;
+            }
+        };
+        tools.setFont(UiTheme.font(12, true));
+        tools.setForeground(UiTheme.INK);
+        tools.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
+        tools.setBackground(UiTheme.PAGE);
+        tools.addTab("Run comparison", toolPage(compareCard));
+        tools.addTab("Amdahl’s Law", toolPage(amdahlCard));
+        tools.addChangeListener(e -> { tools.revalidate(); revalidate(); repaint(); });
+        content.add(tools);
         for (Component component : content.getComponents()) {
             if (component instanceof JComponent item) item.setAlignmentX(Component.LEFT_ALIGNMENT);
         }
@@ -184,12 +242,72 @@ public final class PerformancePanel extends JPanel {
 
     private static void addStat(JPanel panel, String name, JLabel value) {
         JPanel card = UiTheme.card();
-        card.setLayout(new BorderLayout(0, 6));
-        card.add(UiTheme.label(name.toUpperCase(Locale.ROOT), 11, true, UiTheme.MUTED), BorderLayout.NORTH);
-        value.setFont(UiTheme.font(22, true));
+        card.setLayout(new BorderLayout(0, 4));
+        card.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        JTextArea title = help(name.toUpperCase(Locale.ROOT), 1);
+        title.setFont(UiTheme.font(11, true));
+        card.add(title, BorderLayout.NORTH);
+        value.setFont(UiTheme.font(19, true));
         value.setForeground(UiTheme.INK);
         card.add(value, BorderLayout.CENTER);
         panel.add(card);
+    }
+
+    // Input labels share one style; supporting text uses the smaller regular font.
+    private static void styleInputLabel(JTextArea label) {
+        label.setFont(UiTheme.font(13, true));
+        label.setForeground(UiTheme.INK);
+    }
+
+    private static JTextArea help(String text, int rows) {
+        JTextArea note = new WrappingNote(text);
+        note.setEditable(false);
+        note.setFocusable(false);
+        note.setLineWrap(true);
+        note.setWrapStyleWord(true);
+        note.setOpaque(false);
+        note.setFont(UiTheme.font(12, false));
+        note.setForeground(UiTheme.MUTED);
+        note.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
+        return note;
+    }
+
+    // Keep long instructions readable when the workspace detail pane is narrow.
+    private static final class WrappingNote extends JTextArea {
+        WrappingNote(String text) {
+            super(text);
+            addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override public void componentResized(java.awt.event.ComponentEvent event) {
+                    revalidate();
+                    if (getParent() != null) getParent().revalidate();
+                }
+            });
+        }
+        @Override public Dimension getPreferredSize() {
+            Insets insets = getInsets();
+            int width = getWidth() > 0 ? getWidth() : 360;
+            javax.swing.text.View view = getUI().getRootView(this);
+            view.setSize(Math.max(20, width - insets.left - insets.right), Integer.MAX_VALUE);
+            return new Dimension(260, (int) Math.ceil(view.getPreferredSpan(javax.swing.text.View.Y_AXIS))
+                    + insets.top + insets.bottom);
+        }
+        @Override public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+        }
+    }
+
+    private static JPanel toolPage(JPanel card) {
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.setOpaque(false);
+        holder.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        holder.add(card, BorderLayout.NORTH);
+        return holder;
+    }
+
+    private static String savedSummary(String label, RunResult run) {
+        if (run == null) return label + ": not saved yet";
+        return String.format(Locale.ROOT, "%s saved: %s · %d cycles · %.3f µs",
+                label, run.workloadId(), run.metrics().cycles(), run.metrics().seconds() * 1e6);
     }
 
     private static JSeparator sectionDivider() {
@@ -203,6 +321,9 @@ public final class PerformancePanel extends JPanel {
         currentRun = null; // A new cycle invalidates any unsaved result/context.
         baselineButton.setEnabled(false);
         improvedButton.setEnabled(false);
+        captureHint.setText(state.status() == ProcessorSnapshot.Status.FINISHED
+                ? "Run finished. Waiting for comparison details."
+                : "Finish a program in the processor panel to enable saving.");
         PerformanceMetrics metrics = PerformanceMetrics.from(state, clockHz);
         cycles.setText(Long.toString(metrics.cycles()));
         completed.setText(Long.toString(metrics.completedInstructions()));
@@ -222,6 +343,7 @@ public final class PerformancePanel extends JPanel {
         currentRun = RunResult.from(workloadId, inputId, currentState, clockHz, outputs);
         baselineButton.setEnabled(true);
         improvedButton.setEnabled(true);
+        captureHint.setText("Run finished. Save this result as baseline or improved.");
     }
 
     private static String format(OptionalDouble number) {
@@ -229,20 +351,30 @@ public final class PerformancePanel extends JPanel {
     }
 
     private void updateAmdahl() {
-        fractionLabel.setText("Original time affected: " + affected.getValue() + "%");
+        fractionLabel.setText("1. Original execution time affected: " + affected.getValue() + "%");
         double prediction = PerformanceEngine.amdahl(affected.getValue() / 100.0,
                 ((Number) localSpeedup.getValue()).doubleValue());
         theoretical.setText(String.format(Locale.ROOT, "%.3f×", prediction));
         theoreticalDetail.setText(String.format(Locale.ROOT, "Theoretical overall speedup: %.3f×", prediction));
         theoretical.setToolTipText(theoreticalDetail.getText());
+        double factor = ((Number) localSpeedup.getValue()).doubleValue();
+        double originalPart = affected.getValue();
+        amdahlBars.setValues(originalPart, factor);
+        revalidate();
+
     }
 
     private void updateComparison() {
+        baselineSummary.setText(savedSummary("Baseline", baseline));
+        improvedSummary.setText(savedSummary("Improved", improved));
         measured.setText("Measured speedup: —");
+        measuredValue.setText("—");
+        measuredMeaning.setText("Save both runs to see the result.");
+        measuredMeaning.setVisible(true);
         comparisonStatus.setToolTipText(null);
         bars.setRuns(null, null);
         if (baseline == null || improved == null) {
-            comparisonStatus.setText(baseline != null ? "Baseline saved. Finish and save the improved run."
+            setComparisonStatus(baseline != null ? "Baseline saved. Finish and save the improved run."
                     : improved != null ? "Improved run saved. Finish and save the baseline."
                     : "Save two completed runs to compare.");
             return;
@@ -250,12 +382,84 @@ public final class PerformancePanel extends JPanel {
         try {
             double speedup = PerformanceEngine.measuredSpeedup(baseline, improved);
             measured.setText(String.format(Locale.ROOT, "Measured speedup: %.3f×", speedup));
-            comparisonStatus.setText("Selected outputs match · " + baseline.workloadId());
+            measuredValue.setText(String.format(Locale.ROOT, "%.3f×", speedup));
+            measuredMeaning.setText("");
+            measuredMeaning.setVisible(false);
+            setComparisonStatus("Selected outputs match · " + baseline.workloadId());
             comparisonStatus.setToolTipText("Inputs: " + baseline.inputId() + "; outputs: " + baseline.outputs());
             bars.setRuns(baseline, improved);
         } catch (IllegalArgumentException ex) {
-            comparisonStatus.setText(ex.getMessage());
+            measuredMeaning.setText("These runs cannot be compared.");
+            setComparisonStatus(ex.getMessage());
             comparisonStatus.setToolTipText(ex.getMessage());
+        }
+    }
+
+    private void setComparisonStatus(String text) {
+        comparisonStatus.setText(text);
+        comparisonNote.setText(text);
+        revalidate();
+    }
+
+    // Both bars use the same 100-second scale. Only the blue portion gets shorter.
+    private static final class AmdahlBars extends JPanel {
+        private double fraction = 50;
+        private double speedup = 2;
+        AmdahlBars() {
+            setName("amdahl-before-after");
+            setOpaque(false);
+            setPreferredSize(new Dimension(280, 148));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 148));
+        }
+        void setValues(double fraction, double speedup) {
+            this.fraction = fraction;
+            this.speedup = speedup;
+            String description = String.format(Locale.ROOT,
+                    "Illustrative timeline: before 100 seconds, after %.2f seconds. "
+                    + "Unchanged %.2f seconds; improved portion %.2f seconds.",
+                    100 - fraction + fraction / speedup, 100 - fraction, fraction / speedup);
+            setToolTipText(description);
+            getAccessibleContext().setAccessibleDescription(description);
+            repaint();
+        }
+        @Override protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int width = Math.max(1, getWidth() - 12);
+                drawTimeline(g, "Before", 100, fraction, 5, width);
+                drawTimeline(g, "After", 100 - fraction + fraction / speedup, fraction / speedup, 59, width);
+                g.setFont(UiTheme.font(11, false));
+                g.setColor(new Color(128, 153, 190));
+                g.fillRoundRect(6, 124, 10, 10, 3, 3);
+                g.setColor(UiTheme.MUTED);
+                g.drawString("Unchanged", 22, 134);
+                g.setColor(UiTheme.BLUE);
+                g.fillRoundRect(126, 124, 10, 10, 3, 3);
+                g.setColor(UiTheme.MUTED);
+                g.drawString("Improved part", 142, 134);
+            } finally { g.dispose(); }
+        }
+        private void drawTimeline(Graphics2D g, String label, double total, double blue, int y, int width) {
+            g.setFont(UiTheme.font(12, true));
+            g.setColor(UiTheme.INK);
+            g.drawString(label, 6, y + 14);
+            g.setFont(UiTheme.font(12, false));
+            String value = String.format(Locale.ROOT, "%.2f s", total);
+            g.setColor(UiTheme.MUTED);
+            g.drawString(value, 6 + width - g.getFontMetrics().stringWidth(value), y + 14);
+            int top = y + 24;
+            g.setColor(UiTheme.TINT);
+            g.fillRoundRect(6, top, width, 16, 8, 8);
+            Shape oldClip = g.getClip();
+            g.clip(new java.awt.geom.RoundRectangle2D.Double(6, top, width, 16, 8, 8));
+            double unchanged = width * (100 - fraction) / 100.0;
+            g.setColor(new Color(128, 153, 190));
+            g.fill(new java.awt.geom.Rectangle2D.Double(6, top, unchanged, 16));
+            g.setColor(UiTheme.BLUE);
+            g.fill(new java.awt.geom.Rectangle2D.Double(6 + unchanged, top, width * blue / 100.0, 16));
+            g.setClip(oldClip);
         }
     }
 
@@ -266,6 +470,7 @@ public final class PerformancePanel extends JPanel {
         @Override protected Dimension getThumbSize() { return new Dimension(20, 20); }
 
         @Override public void paint(Graphics graphics, JComponent component) {
+            calculateGeometry();
             Graphics2D g = (Graphics2D) graphics.create();
             try {
                 g.setColor(UiTheme.WHITE);
@@ -376,3 +581,4 @@ public final class PerformancePanel extends JPanel {
         }
     }
 }
+
