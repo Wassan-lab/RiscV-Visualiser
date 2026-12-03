@@ -2,8 +2,8 @@
 
 **Contributor:** Wassan Awadallah
 
-**Course:** CCEN 350 — Computer Architecture\
-**Project:** Interactive RISC-V Architectural Visualiser\
+**Course:** CCEN 350 — Computer Architecture  
+**Project:** Interactive RISC-V Architectural Visualiser  
 **Contribution:** Data Memory Inspector and Module D — Performance and Amdahl's Law Engine
 
 ## 1. Overview
@@ -36,21 +36,21 @@ It calculates:
 
 **Cycles per instruction (CPI)**
 
-\[
-CPI=\frac{\text{Cycle Count}}{\text{Completed Instructions}}
-\]
+$$
+CPI = \frac{\text{Cycle Count}}{\text{Completed Instructions}}
+$$
 
 **Instructions per cycle (IPC)**
 
-\[
-IPC=\frac{\text{Completed Instructions}}{\text{Cycle Count}}
-\]
+$$
+IPC = \frac{\text{Completed Instructions}}{\text{Cycle Count}}
+$$
 
 **Simulated execution time**
 
-\[
-T=\frac{\text{Cycle Count}}{\text{Clock Frequency}}
-\]
+$$
+T = \frac{\text{Cycle Count}}{\text{Clock Frequency}}
+$$
 
 The current implementation uses an assumed 100 MHz simulated clock.
 
@@ -62,17 +62,17 @@ Simulated execution time is different from the actual time taken by the Java app
 
 The interactive Amdahl's Law calculator estimates the theoretical overall speedup when part of a workload is improved.
 
-\[
-S=\frac{1}{(1-f)+\frac{f}{s}}
-\]
+$$
+S = \frac{1}{(1-f)+\frac{f}{s}}
+$$
 
-Here, \(f\) is the fraction of original execution time affected, and \(s\) is the improvement factor for that portion.
+Here, $f$ is the fraction of original execution time affected, and $s$ is the improvement factor for that portion.
 
 For example, improving 50% of execution time by a factor of two gives:
 
-\[
-S=\frac{1}{0.5+0.25}=1.333
-\]
+$$
+S = \frac{1}{0.5+0.25} \approx 1.333
+$$
 
 The calculator updates its theoretical speedup when the user changes the slider or improvement factor.
 
@@ -82,9 +82,9 @@ The Performance panel also supports comparing two completed simulation runs.
 
 Measured speedup is calculated as:
 
-\[
-S_{\text{measured}}=\frac{T_{\text{baseline}}}{T_{\text{improved}}}
-\]
+$$
+S_{\text{measured}} = \frac{T_{\text{baseline}}}{T_{\text{improved}}}
+$$
 
 The comparison engine checks matching workload identifiers, input identifiers, and selected intended outputs before displaying a valid comparison.
 
