@@ -2,9 +2,9 @@
 
 **Contributor:** Wassan Awadallah
 
-**Project:** RISC-V Visualiser\
-**Course:** CCEN 350 — Computer Architecture\
-**Recorded manual environment:** Windows, Java JDK 25.0.2\
+**Project:** RISC-V Visualiser  
+**Course:** CCEN 350 — Computer Architecture  
+**Recorded manual environment:** Windows, Java JDK 25.0.2  
 **Status:** Integrated memory and performance checks passed; see [Test results](TEST_RESULTS.md) for the full application.
 
 ## 1. Automated Testing
@@ -51,27 +51,27 @@ The Memory Load / Store program completed in 10 simulated cycles with four compl
 
 The calculations were verified using:
 
-\[
+$$
 CPI = \frac{10}{4} = 2.5
-\]
+$$
 
-\[
+$$
 IPC = \frac{4}{10} = 0.4
-\]
+$$
 
-\[
-T = \frac{10}{100,000,000} = 0.100\ \mu s
-\]
+$$
+T = \frac{10}{100,000,000} = 10^{-7}\ \text{s} = 0.100\ \mu\text{s}
+$$
 
-The execution time represents modeled processor time, not the real elapsed time of the Java application.
+The execution time represents simulated processor time, not the real elapsed time of the Java application.
 
 ## 4. Amdahl's Law Verification
 
 The interactive calculator was tested using 50% affected execution time and a local improvement factor of 2.
 
-\[
+$$
 S = \frac{1}{(1-0.5)+\frac{0.5}{2}} \approx 1.333
-\]
+$$
 
 **Observed result:** `1.333×`
 
@@ -83,8 +83,8 @@ At the same assumed 100 MHz clock:
 
 | Pair | Baseline cycles / time | Custom cycles / time | Intended result | Speedup |
 |---|---|---|---|---|
-| ADD / XWSUM | 15 / 0.150 μs | 9 / 0.090 μs | x3 = 50 | 1.667× |
-| ADD loops / MAC | 272 / 2.720 μs | 86 / 0.860 μs | x10 = 70 | 3.163× |
+| ADD / XWSUM | 15 / 0.150 µs | 9 / 0.090 µs | x3 = 50 | 1.667× |
+| ADD loops / MAC | 272 / 2.720 µs | 86 / 0.860 µs | x10 = 70 | 3.163× |
 
 The comparison divides baseline time by custom time. The saved results and bars use completed runs with matching workload/input identifiers and selected outputs. Incomplete runs and specified mismatches are rejected. Memory-output equivalence for arbitrary edited programs is not checked.
 
