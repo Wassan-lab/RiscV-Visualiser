@@ -1,6 +1,6 @@
 # RISC-V Visualiser
 
-**CCEN 350 | Computer Architecture & Organization**  
+**CCEN 350 | Computer Architecture & Organization**\
 **Final Project:** Interactive RISC-V Architectural Visualizer & Simulator
 
 **Team members:** Nada Raslan 100065544, Wassan Awadallah 100067154, Nada Almaazmi 100066099
@@ -117,15 +117,15 @@ java -jar dist/RiscV-Visualiser.jar
 
 `java Build.java test` builds the project and runs all ten test suites. The current implementation has passed:
 
-- 14 processor test groups and 7 processor UI test groups (Member 1).
-- 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks (Member 3).
-- 154 parser, 21,010 XWSUM, 2,985 MAC, 73 editor, 33 datapath-view and 29 comparison checks (Member 2 and automatic-loading integration).
+- 14 processor test groups and 7 processor UI test groups.
+- 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks.
+- 154 parser, 21,010 XWSUM, 2,985 MAC, 73 editor, 33 datapath-view and 29 comparison checks (including automatic-loading integration).
 - Workspace integration checks cover shared memory and custom-instruction updates,
   layout changes during Run, and scrolling at desktop and smaller window sizes.
 
 Manual integration tests have also verified memory stores and loads, register updates, memory reset, performance metrics, the editor, the custom-instruction animation and both completed-run comparisons.
 
-Details: `docs/MEMBER3_TEST_RESULTS.md`, `docs/MEMBER2_TEST_RESULTS.md` and `docs/member1-pipeline-notes.md`.
+Details: [Documentation index](docs/README.md) and [integrated test results](docs/TEST_RESULTS.md).
 
 ## Shared Model Files
 
@@ -140,7 +140,7 @@ All components are integrated and tested: the assembly editor and parser, the pr
 ## Contributions & AI Usage
 
 **Nada Raslan**
-Code: Processor engine, five-stage pipeline, register file and display, execution controls, UI layout, and automated tests 
+Code: Processor engine, five-stage pipeline, register file and display, execution controls, UI layout, and automated tests
 Report: Introduction, Processor, pipeline, registers, Trade-offs and limitations
 AI Usage: ChatGPT/Codex for code generation, UI design, and test creation
 
@@ -162,5 +162,5 @@ AI Usage: Claude code was used for code generation and initial testing.
 - CCEN350_RISCV_Visualizer_Report.pdf
 - Source_Code/ — source, configuration, examples and tests
 - Application/RiscV-Visualiser.jar
-- AI_Prompt_Log.pdf 
-- README.txt 
+- AI_Prompt_Log.pdf
+- README.txt

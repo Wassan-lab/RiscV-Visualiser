@@ -1,8 +1,11 @@
-# Member 2 — Test Results and Verification
+# Editor and Custom ISA Test Results
+
+**Contributor:** Nada Almaazmi
 
 **Project:** RISC-V Visualiser
 **Course:** CCEN 350 — Computer Architecture
-**Test environment:** Windows 11, Java (Temurin) JDK 21.0.13
+**Recorded development environment:** Windows 11, Java (Temurin) JDK 21.0.13
+**Integrated verification:** see [Test results](TEST_RESULTS.md).
 **Status:** Editor, parser, XWSUM, MAC, datapath view and comparisons tested; all team suites pass.
 
 ## 1. Automated Testing
@@ -13,19 +16,7 @@ All suites run with one command:
 java Build.java test
 ```
 
-| Suite | Owner | Result |
-|---|---|---|
-| `cpu.ProcessorChecks` | Member 1 | All 14 check groups passed |
-| `ui.UiChecks` | Member 1 | All 7 check groups passed |
-| `tests.Member3Tests` | Member 3 | 1,105 checks passed |
-| `parser.ParserChecks` | Member 2 | 154 checks passed |
-| `isa.XwsumChecks` | Member 2 | 21,010 checks passed |
-| `isa.MacChecks` | Member 2 | 2,985 checks passed |
-| `ui.EditorChecks` | Member 2 | 66 checks passed |
-| `ui.DatapathChecks` | Member 2 | 33 checks passed |
-| `ui.ComparisonChecks` | Member 2 | 29 checks passed |
-
-Large check counts come from generated cases (for example, 20,000 random encode/decode round trips) and should not be read as that many distinct scenarios.
+The integrated suite results and verification environment are recorded in [Test results](TEST_RESULTS.md). The cases below describe parser, custom ISA and interface coverage.
 
 ## 2. Parser Verification
 
@@ -83,8 +74,8 @@ The standard words were checked against the RISC-V encoding rules. Unsupported w
 | Area | Case | Result |
 |---|---|---|
 | Editor | Highlighting colours for instructions, XWSUM/MAC, registers, numbers, comments and labels | Passed |
-| Editor | Errors list every problem and disable Load; fixing the code enables it | Passed |
-| Editor | Load sends exactly the parsed program and the right workload name | Passed |
+| Editor | Errors are listed and execution is disabled; correcting the code loads the program automatically | Passed |
+| Editor | Automatic loading sends the parsed program and the correct workload identifier | Passed |
 | Editor | Stage tags follow the pipeline using editor line numbers; hidden after edits | Passed |
 | Editor | Undo restores the previous text, not just colours | Passed |
 | Datapath | XWSUM and MAC followed through IF → ID (stall) → EX → MEM → WB with real values | Passed |
@@ -93,7 +84,7 @@ The standard words were checked against the RISC-V encoding rules. Unsupported w
 | Datapath | Painting every state, including extreme register numbers | Passed |
 | Comparison | XWSUM pair in the real Performance panel: 1.667× | Passed |
 | Comparison | MAC dot-product pair in the real Performance panel: 3.163× | Passed |
-| Comparison | Saving in either order works; edited inputs and mixed workloads are rejected | Passed |
+| Comparison | Saving in either order works; mismatched input identifiers and mixed workloads are rejected | Passed |
 
 ## 5. Measured Results
 
@@ -108,9 +99,9 @@ Measured speedups at the 100 MHz modelled clock: **1.667×** (XWSUM) and **3.163
 
 ## 6. Manual Verification in the Application
 
-The complete application was launched and driven through its real window (Step, Open example, Save baseline, Save improved), and screenshots were inspected:
+Development records describe checks through the desktop window. In the current interface, examples load on selection and valid edits load automatically:
 
-- The editor shows highlighting, red underlines, the error list and a disabled Load button for invalid code.
+- The editor shows highlighting, red underlines, the error list and disabled execution controls for invalid code.
 - Stage tags beside the line numbers follow the pipeline.
 - The Custom instructions tab shows XWSUM and MAC decode, stalls and the EX steps with correct values.
 - The Performance tab shows the measured speedups and comparison bars for both pairs.
@@ -120,3 +111,6 @@ The complete application was launched and driven through its real window (Step, 
 - The standard instruction encodings have not been cross-checked inside RARS. XWSUM and MAC cannot be run in RARS because they are custom.
 - The parser was not tested with programs copied from RARS beyond the supported subset.
 - The final JAR was launched on one Windows machine only.
+
+
+The comparison checks use selected intended register outputs, not a complete memory-state comparison.
