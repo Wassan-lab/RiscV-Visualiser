@@ -1,4 +1,6 @@
-# Member 2 — Assembly Editor, Parser and Custom ISA Extension
+# Assembly Editor, Parser and Custom ISA Extension
+
+**Contributor:** Nada Almaazmi
 
 **Course:** CCEN 350 — Computer Architecture
 **Project:** Interactive RISC-V Architectural Visualiser
@@ -6,12 +8,12 @@
 
 ## 1. Overview
 
-The Member 2 contribution covers everything between the text a user types and the instructions the processor executes, plus the custom instruction extension:
+This part of the simulator covers everything between the text a user types and the instructions the processor executes, plus the custom instruction extension:
 
 - An **assembly editor** with syntax highlighting, live error checking and pipeline-stage markers.
-- A **two-pass parser** that turns RV32I assembly into the shared `Instruction` records used by Member 1's processor.
+- A **two-pass parser** that turns RV32I assembly into the shared `Instruction` records used by the processor.
 - **Module F**: two custom instructions, **XWSUM** and **MAC**, including their encoding, decoding, execution in the pipeline and an animated datapath view.
-- **Example programs**, including two baseline-versus-custom comparison pairs measured with Member 3's Performance panel.
+- **Example programs**, including two baseline-versus-custom comparison pairs measured with the Performance panel.
 
 | Area | Main files |
 |---|---|
@@ -24,13 +26,13 @@ The Member 2 contribution covers everything between the text a user types and th
 
 ## 2. Assembly Editor
 
-The editor is the left panel of the Processor tab.
+The editor sits below the pipeline in the left pane of the integrated workspace.
 
 - **Syntax highlighting:** instructions in blue, custom instructions (XWSUM, MAC) in purple, registers in teal, numbers in orange, comments in grey italics and label definitions in bold.
 - **Live validation:** the text is parsed about 150 ms after typing stops. Each error gets a red underline at its exact position, a red line number, a light red line background and a hover tooltip. All errors are also listed under the editor; clicking one selects the faulty text.
-- **Safe loading:** *Load program* (or Ctrl+Enter) is disabled while there are errors or no instructions, so a broken program can never reach the processor.
+- **Automatic loading:** valid edits load after a 150 ms typing pause. Editing pauses execution; Step and Run remain disabled until the current code is valid and loaded. Loading resets registers, memory and execution counters.
 - **Pipeline-stage markers:** while the loaded program runs, small tags (IF, ID, EX, MEM, WB) beside the line numbers show which source line is in which stage. If the text is edited after loading, the tags are hidden, because they would no longer match the running program.
-- **Examples:** a menu of built-in programs; *Open* replaces the text and loads it. Undo (Ctrl+Z) restores the previous text.
+- **Examples:** selecting an example replaces the editor text and loads it immediately. Undo (Ctrl+Z) restores the previous text.
 
 **Design choice:** highlighting uses a small separate lexer, while validity is decided only by the parser. This keeps colouring fast and tolerant of half-typed lines, while the parser remains the single source of truth for errors.
 
@@ -47,7 +49,7 @@ The editor is the left panel of the Processor tab.
 | Labels | `name:` at the start of a line, alone or before an instruction; case-sensitive (as in RARS) |
 | Branch targets | Labels only; the parser computes the byte offset |
 | Comments | `#` to the end of the line |
-| Directives | `.text`, `.globl` and `.global` are ignored so RARS programs can be pasted; `.data`, `.word` etc. are rejected with an explanation |
+| Directives | `.text`, `.globl` and `.global` are ignored so compatible text-only programs can be pasted; `.data`, `.word` etc. are rejected with an explanation |
 
 ### 3.2 Two passes
 
@@ -82,7 +84,7 @@ Examples: `xwsum x3, x1, x2` = `0x0020818B`; `mac x10, x5, x6` = `0x0062950B`.
 
 `XWSUM rd, rs1, rs2` computes `rd = rs1 + 3 × rs2` (low 32 bits).
 
-- **Use:** address and index calculations with a ×3 scale, such as pixel addresses in 24-bit RGB images (`base + 3 × i`) or arrays of three-word records. It follows the same idea as the official RISC-V Zba instructions `sh1add`/`sh2add`/`sh3add`, which combine a shift and an add for address generation.
+- **Use:** address and index calculations with a ×3 scale, such as pixel addresses in 24-bit RGB images (`base + 3 × i`) or arrays with a three-byte stride. It follows the same idea as the official RISC-V Zba instructions `sh1add`/`sh2add`/`sh3add`, which combine a shift and an add for address generation.
 - **Hardware (EX):** `rs2 << 1` (wiring only), an adder computing `2×rs2 + rs2`, and a second adder adding `rs1`. The result enters the EX result MUX on input 1, selected by `CustomSel = 1`.
 - **Intermediate values** recorded for the animation: `doubledRs2`, `tripledRs2`, `result`.
 
@@ -105,7 +107,7 @@ Both instructions pass through IF, ID, EX, MEM and WB like ADD:
 - **MEM:** no memory access; the result passes through.
 - **WB:** `rd` is written.
 
-They follow Member 1's hazard policy: no forwarding, so a dependent instruction waits in ID until its producer reaches WB (two stall cycles for an immediately preceding producer).
+They follow the processor’s hazard policy: no forwarding, so a dependent instruction waits in ID until its producer reaches WB (two stall cycles for an immediately preceding producer).
 
 ## 5. Datapath Visualisation
 
@@ -120,7 +122,7 @@ All values come from the processor's snapshots; the view performs no calculation
 
 ## 6. Measured Performance
 
-Each pair uses identical inputs and is compared on its intended outputs only (temporary registers excluded), using Member 3's run comparison and a 100 MHz modelled clock.
+Each pair uses identical inputs and is compared on its intended outputs only (temporary registers excluded), using the run comparison and a 100 MHz modelled clock.
 
 | Pair | Baseline | Custom | Measured speedup |
 |---|---|---|---|
@@ -131,33 +133,36 @@ Each pair uses identical inputs and is compared on its intended outputs only (te
 
 **Why MAC is faster:** the base subset has no multiply, so the baseline multiplies by adding `a[i]` to itself `b[i]` times. Its instruction count grows with the values (125 instructions for b = 5…8), while the MAC loop is a fixed 6 instructions per element (43 in total).
 
-**Measured versus theoretical:** the Amdahl calculator predicts `S = 1 / ((1 − f) + f / s)` from an assumed affected fraction `f` and local speedup `s`. The measured speedup instead comes from real cycle counts, which include stalls and pipeline filling that the simple formula does not model.
+**Measured versus theoretical:** the Amdahl calculator predicts `S = 1 / ((1 − f) + f / s)` from an assumed affected fraction `f` and local speedup `s`. The measured speedup instead comes from real cycle counts, which include stalls and pipeline filling. The calculator uses user-supplied assumptions and does not derive them automatically from these runs.
 
 ## 7. Trade-offs and Limitations
 
-- **Single-cycle multiplier:** MAC finishes EX in one cycle. Real multipliers usually take several cycles or are pipelined; this simplification keeps Member 1's pipeline unchanged and is stated here explicitly.
+- **Single-cycle multiplier:** MAC finishes EX in one cycle. Real multipliers usually take several cycles or are pipelined; this simplification keeps the pipeline unchanged and is stated here explicitly.
 - **Speedup depends on the pipeline:** part of XWSUM's gain comes from the stalls a no-forwarding pipeline adds between dependent ADDs. With forwarding the gain would be closer to the instruction-count ratio.
 - **MAC baseline:** multiplying by repeated addition only works for a positive multiplier, so the example vectors are positive. This also makes the baseline unusually slow; a processor with the RV32M `MUL` instruction would narrow the gap.
 - **XWSUM is specialised:** it helps only code with a ×3 pattern.
 - **Hardware cost:** XWSUM adds two adders; MAC adds a multiplier, an adder and a third register-file read port.
 - **Parser scope:** no pseudo-instructions, numeric branch offsets or data directives; memory is initialised by the program itself (ADDI + SW).
 
-## 8. Integration with Members 1 and 3
+## 8. Integration
 
-Member 2's code connects to the existing parts through the shared model. Small changes were needed in teammates' files:
+The editor and custom ISA connect to the processor and performance views through the shared model:
 
 | File | Change |
 |---|---|
 | `model/Instruction.java` (shared) | Added `MAC`; added `readsRd()` and `isCustom()` |
 | `model/ProcessorSnapshot.java` (shared) | Documented the MAC value names (comment only) |
-| `cpu/Processor.java` (Member 1) | Removed the XWSUM rejection; added XWSUM and MAC execution, decode fields and the MAC accumulator hazard check |
-| `cpu/ProcessorChecks.java` (Member 1) | The check that XWSUM is *rejected* now checks that it is accepted |
-| `ui/PipelinePanel.java` (Member 1) | Formats MAC and shows `accValue` |
-| `ui/CombinedApp.java` (Member 3) | Editor replaces the example dropdown; custom tab connected; comparisons use each workload's intended outputs |
-| `Build.java` (Member 3) | `java Build.java test` runs all nine test suites |
+| `cpu/Processor.java` (Nada Raslan) | Removed the XWSUM rejection; added XWSUM and MAC execution, decode fields and the MAC accumulator hazard check |
+| `cpu/ProcessorChecks.java` (Nada Raslan) | The check that XWSUM is *rejected* now checks that it is accepted |
+| `ui/PipelinePanel.java` (Nada Raslan) | Formats MAC and shows `accValue` |
+| `ui/CombinedApp.java` (Wassan Awadallah) | Connects automatic editor loading, the custom datapath and comparisons using each workload’s intended outputs |
+| `Build.java` (Wassan Awadallah) | `java Build.java test` runs all ten test suites |
 
-All Member 1 and Member 3 tests still pass after these changes; the only change to their tests is the XWSUM check in `ProcessorChecks.java` listed above.
+The integrated test suites cover the processor, memory, editor, custom ISA, displays and shared workspace.
 
 ## 9. Testing
 
-See `MEMBER2_TEST_RESULTS.md`. In summary: 24,277 Member 2 checks across six suites, plus all existing Member 1 and Member 3 suites, pass with `java Build.java test`.
+See `EDITOR_AND_CUSTOM_ISA_TESTS.md`. The integrated build runs ten suites, including parser, custom-instruction, editor, datapath and comparison tests.
+
+
+Comparison validation checks workload/input identifiers and selected register outputs. It does not prove equivalence of arbitrary edited programs or compare all memory outputs.
