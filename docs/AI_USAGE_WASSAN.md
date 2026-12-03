@@ -1,22 +1,25 @@
 # AI Usage Log — Wassan Awadallah
 
-**Project:** RISC-V Visualiser\
-**Course:** CCEN 350 — Computer Architecture
+**Project:** RISC-V Visualiser  
+**Course:** CCEN 350 — Computer Architecture  
+**Tool:** ChatGPT / Codex
 
-AI tools were used to assist with software development, interface design, debugging, and documentation. The generated suggestions and code were tested and refined during development.
+ChatGPT/Codex was used to generate and revise Java code, suggest implementation approaches, explain errors, prepare tests and improve documentation. The assistance focused on data memory, performance analysis and their integration with the simulator.
+
+## Code Assistance and Verification
 
 | Area | AI Assistance | Verification |
 |---|---|---|
-| Memory and performance implementation | Assisted with Java implementation, memory operations, performance calculations, and Amdahl's Law. | Automated memory and performance tests passed. |
-| User interface | Assisted with Swing layout, styling, and interface improvements. | Interface inspected and refined through manual testing. |
-| Integration | Assisted with connecting memory and performance displays to processor snapshots. | LW/SW operations, register updates, and performance counters verified. |
-| Debugging | Assisted with resolving compilation errors and graphical rendering issues. | Corrections tested using the Java build and application. |
-| Testing and documentation | Assisted with test preparation, result interpretation, and technical documentation. | Memory, performance, processor and interface tests passed; see [integrated results](TEST_RESULTS.md). |
+| Data memory | Generated and refined the byte-array memory implementation, little-endian word reads/writes, alignment and bounds validation, reset and memory snapshots. | Automated tests checked valid and invalid accesses, stored values, reset and independent snapshots. |
+| Memory inspector | Helped implement the byte/word table, hexadecimal and signed-decimal display, address navigation and highlighting of current-cycle stores. | Display tests and the load/store example checked the stored bytes, highlighted address and loaded value. |
+| Performance metrics | Helped implement cycle and completed-instruction displays, CPI, IPC and simulated execution time, including handling undefined ratios. | Values were checked against processor counters and calculations using the assumed 100 MHz clock. |
+| Amdahl’s Law | Generated calculator logic and interactive controls, then helped clarify the theoretical result and illustrative Before/After bars. | Tests checked the formula and boundary cases, including 50% improved by 2× giving approximately 1.333× overall speedup. |
+| Run comparison | Helped implement saving completed runs, validating identifiers and selected outputs, calculating measured speedup and displaying comparison bars. | Automated comparison tests and built-in examples verified XWSUM’s 1.667× and MAC’s 3.163× speedups. |
+| Integration and interface | Helped connect memory/performance views to processor snapshots, troubleshoot build issues and improve Performance tab spacing, labels and separation of measured and theoretical results. | Integrated tests and desktop example runs checked updates and interaction. |
 
-## Verification and Limitations
 
-The implemented components were tested using automated checks and manual execution of sample programs.
+## Limitations
 
-The parser, XWSUM, MAC and datapath are integrated. The built-in comparisons were verified at 1.667× and 3.163×. The comparison validates selected outputs and identifiers, not arbitrary program equivalence.
+Passing tests supports the tested cases rather than proving correctness for every program. Run comparison checks identifiers and selected register outputs; it does not verify every memory output of arbitrary edited programs. Performance results use the simulator’s timing assumptions.
 
-ChatGPT/Codex also assisted with Performance tab clarity, report text, screenshot guidance, demo planning and this documentation cleanup. This file summarises assistance; it does not replace the submitted AI prompt log or certify personal review of every generated line.
+This document summarises AI assistance. The separate submission prompt log records the relevant requests and responses.
