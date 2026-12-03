@@ -134,3 +134,20 @@ Details: `docs/MEMBER3_TEST_RESULTS.md`, `docs/MEMBER2_TEST_RESULTS.md` and `doc
 ## Development Status
 
 All components are integrated and tested: the assembly editor and parser, the processor and register display, the data-memory inspector, the performance and Amdahl's Law engine, and the custom ISA extension (XWSUM and MAC) with its datapath view.
+
+## Contributions & AI Usage
+
+**Nada Raslan**
+Code: Processor engine, five-stage pipeline, register file and display, execution controls, UI layout, and automated tests 
+Report: Introduction, Processor, pipeline, registers, Trade-offs and limitations
+AI Usage: ChatGPT/Codex for code generation, UI design, and test creation
+
+**Wassan Awadallah**
+Code: Data memory, performance metrics, Amdahl’s Law calculator, measured run comparison and automated tests, performance tab
+Report: Memory and Performance, Testing and Results
+AI Usage: ChatGPT/Codex for code generation, debugging, and UI fixes
+
+**Nada Almaazmi**
+Code: Assembly editor, two-pass assembly parser, custom instructions, animated custom-instruction datapath, example programs, baseline-versus-custom speedup comparisons
+Report: System Architecture, Assembly editor and custom instruction
+AI Usage: Claude code was used for code generation and initial testing.
