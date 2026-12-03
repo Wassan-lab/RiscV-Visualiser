@@ -5,6 +5,8 @@
 
 **Team members:** Nada Raslan 100065544, Wassan Awadallah 100067154, Nada Almaazmi 100066099
 
+**Project Identifier:** CCEN350_Risc-V_Visualizer
+
 ## Project Overview
 
 RISC-V Visualiser is a Java-based desktop application designed to demonstrate the internal operation of an RV32I processor through an interactive graphical interface.
@@ -151,3 +153,14 @@ AI Usage: ChatGPT/Codex for code generation, debugging, and UI fixes
 Code: Assembly editor, two-pass assembly parser, custom instructions, animated custom-instruction datapath, example programs, baseline-versus-custom speedup comparisons
 Report: System Architecture, Assembly editor and custom instruction
 AI Usage: Claude code was used for code generation and initial testing.
+
+## Submitted files
+
+- Demonstration Video.mp4
+- Presentation Video.mp4
+- CCEN350_RISC-V_Visualizer_Presentation.pdf
+- CCEN350_RISCV_Visualizer_Report.pdf
+- Source_Code/ — source, configuration, examples and tests
+- Application/RiscV-Visualiser.jar
+- AI_Prompt_Log.pdf 
+- README.txt 
