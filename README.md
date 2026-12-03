@@ -25,6 +25,15 @@ Long code, tables and performance forms can still scroll within their own views.
 In a shallow pane, the custom-instruction view collapses its encoding section to
 give the live diagram more space. Use the Encoding checkbox to expand it.
 
+
+## Selected Specialisations
+
+Our project implements two advanced modules:
+
+- **Module D — Performance and Amdahl’s Law Engine:** execution metrics, an interactive theoretical speedup calculator, and measured comparisons between completed runs.
+- **Module F — Custom ISA Extension and Datapath:** XWSUM and MAC custom instructions, with decoding and datapath visualisation.
+
+
 ## Features
 
 ### Assembly Editor and Parser
