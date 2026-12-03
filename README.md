@@ -154,13 +154,13 @@ Code: Assembly editor, two-pass assembly parser, custom instructions, animated c
 Report: System Architecture, Assembly editor and custom instruction
 AI Usage: Claude code was used for code generation and initial testing.
 
-## Submitted files
+## Submission Contents
 
-- Demonstration Video.mp4
-- Presentation Video.mp4
-- CCEN350_RISC-V_Visualizer_Presentation.pdf
-- CCEN350_RISCV_Visualizer_Report.pdf
-- Source_Code/ — source, configuration, examples and tests
-- Application/RiscV-Visualiser.jar
-- AI_Prompt_Log.pdf
-- README.txt
+- Demonstration video
+- Presentation video
+- Presentation slides (PDF)
+- Technical report (PDF)
+- Source code, configuration, examples and tests
+- Executable application (JAR)
+- AI usage prompt log
+- README with build and run instructions
