@@ -1,7 +1,11 @@
 # RISC-V Visualiser
 
-**CCEN 350 — Computer Architecture**  
-**Term Project: Interactive RISC-V Architectural Visualizer & Simulator**
+**CCEN 350 | Computer Architecture & Organization**\
+**Final Project:** Interactive RISC-V Architectural Visualizer & Simulator
+
+**Team members:** Nada Raslan 100065544, Wassan Awadallah 100067154, Nada Almaazmi 100066099
+
+**Project Identifier:** CCEN350_Risc-V_Visualizer
 
 ## Project Overview
 
@@ -20,6 +24,15 @@ Stage cards resize together; one continuous table lists x0–x31 and diagrams sc
 Long code, tables and performance forms can still scroll within their own views.
 In a shallow pane, the custom-instruction view collapses its encoding section to
 give the live diagram more space. Use the Encoding checkbox to expand it.
+
+
+## Selected Specialisations
+
+Our project implements two advanced modules:
+
+- **Module D — Performance and Amdahl’s Law Engine:** execution metrics, an interactive theoretical speedup calculator, and measured comparisons between completed runs.
+- **Module F — Custom ISA Extension and Datapath:** XWSUM and MAC custom instructions, with decoding and datapath visualisation.
+
 
 ## Features
 
@@ -113,15 +126,15 @@ java -jar dist/RiscV-Visualiser.jar
 
 `java Build.java test` builds the project and runs all ten test suites. The current implementation has passed:
 
-- 14 processor test groups and 7 processor UI test groups (Member 1).
-- 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks (Member 3).
-- 154 parser, 21,010 XWSUM, 2,985 MAC, 73 editor, 33 datapath-view and 29 comparison checks (Member 2 and automatic-loading integration).
+- 14 processor test groups and 7 processor UI test groups.
+- 1,105 memory, performance, Amdahl's Law, comparison, and Swing checks.
+- 154 parser, 21,010 XWSUM, 2,985 MAC, 73 editor, 33 datapath-view and 29 comparison checks (including automatic-loading integration).
 - Workspace integration checks cover shared memory and custom-instruction updates,
   layout changes during Run, and scrolling at desktop and smaller window sizes.
 
 Manual integration tests have also verified memory stores and loads, register updates, memory reset, performance metrics, the editor, the custom-instruction animation and both completed-run comparisons.
 
-Details: `docs/MEMBER3_TEST_RESULTS.md`, `docs/MEMBER2_TEST_RESULTS.md` and `docs/member1-pipeline-notes.md`.
+Details: [Documentation index](docs/README.md) and [integrated test results](docs/TEST_RESULTS.md).
 
 ## Shared Model Files
 
@@ -133,6 +146,30 @@ Details: `docs/MEMBER3_TEST_RESULTS.md`, `docs/MEMBER2_TEST_RESULTS.md` and `doc
 
 All components are integrated and tested: the assembly editor and parser, the processor and register display, the data-memory inspector, the performance and Amdahl's Law engine, and the custom ISA extension (XWSUM and MAC) with its datapath view.
 
-## Course
+## Contributions & AI Usage
 
-CCEN 350 — Computer Architecture
+**Nada Raslan**
+Code: Processor engine, five-stage pipeline, register file and display, execution controls, UI layout, and automated tests
+Report: Introduction, Processor, pipeline, registers, Trade-offs and limitations
+AI Usage: ChatGPT/Codex for code generation, UI design, and test creation
+
+**Wassan Awadallah**
+Code: Data memory, performance metrics, Amdahl’s Law calculator, measured run comparison and automated tests, performance tab
+Report: Memory and Performance, Testing and Results
+AI Usage: ChatGPT/Codex for code generation, debugging, and UI fixes
+
+**Nada Almaazmi**
+Code: Assembly editor, two-pass assembly parser, custom instructions, animated custom-instruction datapath, example programs, baseline-versus-custom speedup comparisons
+Report: System Architecture, Assembly editor and custom instruction
+AI Usage: Claude code was used for code generation and initial testing.
+
+## Submission Contents
+
+- Demonstration video
+- Presentation video
+- Presentation slides (PDF)
+- Technical report (PDF)
+- Source code, configuration, examples and tests
+- Executable application (JAR)
+- AI usage prompt log
+- README with build and run instructions
