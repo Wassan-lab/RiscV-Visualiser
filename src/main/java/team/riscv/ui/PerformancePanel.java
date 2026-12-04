@@ -162,7 +162,7 @@ public final class PerformancePanel extends JPanel {
         compareCard.add(Box.createVerticalStrut(6));
         compareCard.add(help("Use two versions of the same task with the same inputs.", 1));
         compareCard.add(Box.createVerticalStrut(8));
-        compareCard.add(help("1. Run the baseline until FINISHED → Save baseline.\n2. Run its matching custom version until FINISHED → Save improved.\n3. Read the speedup below: above 1× means faster.", 3));
+        compareCard.add(help("1. Run the baseline until FINISHED → Save baseline.\n2. Run the second version until FINISHED → Save improved.\n3. Read the speedup below: above 1× means faster.", 3));
         compareCard.add(help("Example pairs: x1 + 3*x2 with ADD / XWSUM, or dot product with ADD loops / MAC.", 1));
         compareCard.add(Box.createVerticalStrut(4));
         JPanel buttons = new JPanel(ResponsiveLayout.flow(FlowLayout.LEFT, 8));
@@ -178,6 +178,8 @@ public final class PerformancePanel extends JPanel {
         compareCard.add(captureHint);
         baselineSummary.setFont(UiTheme.font(12, true));
         improvedSummary.setFont(UiTheme.font(12, true));
+        baselineSummary.setName("saved-baseline");
+        improvedSummary.setName("saved-improved");
         baselineSummary.setForeground(UiTheme.INK);
         improvedSummary.setForeground(UiTheme.INK);
         compareCard.add(Box.createVerticalStrut(10));
@@ -306,8 +308,12 @@ public final class PerformancePanel extends JPanel {
 
     private static String savedSummary(String label, RunResult run) {
         if (run == null) return label + ": not saved yet";
-        return String.format(Locale.ROOT, "%s saved: %s · %d cycles · %.3f µs",
-                label, run.workloadId(), run.metrics().cycles(), run.metrics().seconds() * 1e6);
+        String workload = run.workloadId().equals(AssemblyEditorPanel.EDITOR_WORKLOAD)
+                ? "general program" : run.workloadId();
+        long instructions = run.metrics().completedInstructions();
+        return String.format(Locale.ROOT, "%s saved: %d cycles, %d %s (%s) · %.3f µs",
+                label, run.metrics().cycles(), instructions, instructions == 1 ? "instruction" : "instructions",
+                workload, run.metrics().seconds() * 1e6);
     }
 
     private static JSeparator sectionDivider() {
@@ -386,7 +392,11 @@ public final class PerformancePanel extends JPanel {
             measuredMeaning.setText("");
             measuredMeaning.setVisible(false);
             setComparisonStatus("Selected outputs match · " + baseline.workloadId());
-            comparisonStatus.setToolTipText("Inputs: " + baseline.inputId() + "; outputs: " + baseline.outputs());
+            String verification = "Inputs: " + baseline.inputId()
+                    + "; verified output values: " + baseline.outputs().size()
+                    + (baseline.outputs().containsKey("memory[0]") ? " (registers and all 4096 data-memory bytes)." : ".");
+            comparisonStatus.setToolTipText(verification);
+            comparisonNote.setToolTipText(verification);
             bars.setRuns(baseline, improved);
         } catch (IllegalArgumentException ex) {
             measuredMeaning.setText("These runs cannot be compared.");
@@ -398,6 +408,7 @@ public final class PerformancePanel extends JPanel {
     private void setComparisonStatus(String text) {
         comparisonStatus.setText(text);
         comparisonNote.setText(text);
+        comparisonNote.setToolTipText(null);
         revalidate();
     }
 
@@ -581,4 +592,3 @@ public final class PerformancePanel extends JPanel {
         }
     }
 }
-

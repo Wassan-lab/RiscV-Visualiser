@@ -207,6 +207,9 @@ public final class CustomDatapathPanel extends JPanel {
         return shown().operation() == Operation.MAC;
     }
 
+    /** The diagram uses the same x0 write suppression as the processor. */
+    boolean registerWriteEnabled() { return shown().writesRegister(); }
+
     private boolean programHasCustom() {
         return program.stream().anyMatch(Instruction::isCustom);
     }
@@ -311,7 +314,8 @@ public final class CustomDatapathPanel extends JPanel {
             case ID -> {
                 stage = "Cycle " + cycle + "  ·  ID" + (stalled() ? " (stalled)" : "");
                 String decode = "<b>ID:</b> opcode <b>0001011</b> is custom-0 and funct3 = " + (mac ? "001" : "000")
-                        + " selects " + name + ", so the decoder sets CustomSel = 1 and turns register write on. ";
+                        + " selects " + name + ", so the decoder sets CustomSel = 1 and turns register write "
+                        + (registerWriteEnabled() ? "on. " : "off because the destination is x0. ");
                 String reads = mac
                         ? "MAC reads three registers: " + rs1 + " = " + value("rs1Value") + ", " + rs2 + " = "
                           + value("rs2Value") + " and the accumulator " + rd + " = " + value("accValue")
@@ -353,7 +357,8 @@ public final class CustomDatapathPanel extends JPanel {
             }
             case WB -> {
                 stage = "Cycle " + cycle + "  ·  WB";
-                text = "<b>WB:</b> " + rd + " ← " + value("result") + ". " + name + " retires: " + (mac
+                text = "<b>WB:</b> " + (registerWriteEnabled() ? rd + " ← " + value("result")
+                        : "Result " + value("result") + " discarded; x0 remains 0") + ". " + name + " retires: " + (mac
                         ? "one instruction replaced a whole multiply-by-repeated-addition loop, which is why the"
                           + " dot product needs far fewer cycles."
                         : "one instruction did the work of three dependent ADDs, so the program needs fewer"
@@ -414,7 +419,8 @@ public final class CustomDatapathPanel extends JPanel {
             int word = InstructionEncoding.encode(ins);
             int[] fields = {word >>> 25, (word >>> 20) & 31, (word >>> 15) & 31, (word >>> 12) & 7, (word >>> 7) & 31, word & 127};
             String op = ins.operation().name();
-            String rdMeaning = ins.readsRd() ? "x" + ins.rd() + " (read + write)" : "x" + ins.rd();
+            String rdMeaning = ins.readsRd() ? "x" + ins.rd()
+                    + (registerWriteEnabled() ? " (read + write)" : " (read only)") : "x" + ins.rd();
             String[] meaning = {op, "x" + ins.rs2(), "x" + ins.rs1(), op, rdMeaning, "custom-0"};
 
             int hexWidth = 150;
@@ -555,10 +561,12 @@ public final class CustomDatapathPanel extends JPanel {
             label(g, focus.ordinal() >= Focus.MEM.ordinal() ? "pass through" : "", 880, 158, mem);
 
             // WB: write rd
-            int wb = state(Focus.WB, 0);
+            int wb = registerWriteEnabled() ? state(Focus.WB, 0) : DISABLED;
             wire(g, wb, 954, 167, 985, 167);
-            part(g, 985, 132, 100, 70, "Write " + rd, null, wb, null);
-            String written = focus == Focus.WB ? rd + " ← " + value("result") : "";
+            part(g, 985, 132, 100, 70, registerWriteEnabled() ? "Write " + rd : "Discard result",
+                    registerWriteEnabled() ? null : "x0 stays 0", wb, null);
+            String written = focus == Focus.WB ? (registerWriteEnabled() ? rd + " ← " + value("result")
+                    : "Discard " + value("result") + "; x0 = 0") : "";
             label(g, written, 1035, 226, wb);
         }
 
