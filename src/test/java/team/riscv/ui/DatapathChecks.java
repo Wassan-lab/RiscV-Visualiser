@@ -34,6 +34,7 @@ public final class DatapathChecks {
             exStepsPlayInOrder();
             picksTheMostInterestingStage();
             followsMac();
+            zeroDestinationsDiscardResults();
             painting();
         });
         System.out.println("PASS: " + checks + " datapath checks.");
@@ -173,6 +174,37 @@ public final class DatapathChecks {
         panel.setProgram(parse("mac x31, x30, x29"));
         panel.paint(image.getGraphics());
         check(true, "Painting every state works");
+    }
+
+    /** x0 suppresses register-write control for both custom operations, but they still retire. */
+    private static void zeroDestinationsDiscardResults() {
+        for (String operation : new String[] {"xwsum", "mac"}) {
+            CustomDatapathPanel panel = new CustomDatapathPanel();
+            List<String> descriptions = new ArrayList<>();
+            int expected = operation.equals("xwsum") ? 20 : 25;
+            run("addi x1, x0, 5\n" + operation + " x0, x1, x1", panel, state -> {
+                if (panel.focus() != Focus.NONE) {
+                    check(!panel.registerWriteEnabled(), operation + " disables the register-write path to x0");
+                    descriptions.add(panel.explanationText());
+                }
+                check(state.registers()[0] == 0 && !state.registerWrites().containsKey(0), operation + " never writes x0");
+                if (state.status() == Status.FINISHED) {
+                    check(state.completedInstructions() == 2, "Discarding the result still retires the instruction");
+                    check(panel.focus() == Focus.WB, "Custom result is displayed at write-back");
+                    check(panel.explanationText().contains("Result " + expected + " discarded; x0 remains 0"),
+                            operation + " explains the discarded computed result");
+                    check(!panel.explanationText().contains("x0 ←"), "No false claim that x0 changed");
+                    panel.setSize(1200, 760);
+                    layout(panel);
+                    BufferedImage image = new BufferedImage(1200, 760, BufferedImage.TYPE_INT_RGB);
+                    java.awt.Graphics2D graphics = image.createGraphics();
+                    panel.paint(graphics);
+                    graphics.dispose();
+                }
+            });
+            check(String.join("\n", descriptions).contains("register write off because the destination is x0"),
+                    operation + " explains x0 suppression during decode too");
+        }
     }
 
     // ---- helpers ----

@@ -39,6 +39,7 @@ public final class ComparisonChecks {
             eitherOrderWorks();
             mismatchesAreRejected();
             dotProductInThePanel();
+            memoryOutputsAreChecked();
         });
         System.out.println("PASS: " + checks + " comparison checks.");
     }
@@ -129,9 +130,67 @@ public final class ComparisonChecks {
 
     // ---- helpers ----
 
+    /** Reproduce the skipped-store report through the actual editor/controller/performance wiring. */
+    private static void memoryOutputsAreChecked() {
+        SimulationWorkspace workspace = CombinedApp.createContent();
+        try {
+            AssemblyEditorPanel editor = find(workspace, AssemblyEditorPanel.class).getFirst();
+            PerformancePanel performance = find(workspace, PerformancePanel.class).getFirst();
+            javax.swing.JTable memory = find(find(workspace, MemoryPanel.class).getFirst(), javax.swing.JTable.class).getFirst();
+            JButton step = find(workspace, JButton.class).stream().filter(b -> b.getText().equals("Step")).findFirst().orElseThrow();
+            editor.setText("addi x1, x0, 42\nsw x1, 0(x0)\naddi x1, x0, 0");
+            for (int cycle = 0; cycle < 30 && step.isEnabled(); cycle++) step.doClick(0);
+            check(memory.getValueAt(0, 6).equals("42"), "Baseline leaves 42 in memory");
+            check(label(workspace, "Cycle 9").isPresent(), "Skipped-store baseline takes 9 cycles");
+            click(performance, "Save baseline");
+            check(savedText(performance, "saved-baseline").contains("9 cycles, 3 instructions"),
+                    "Baseline summary shows the saved run");
+
+            editor.setText("addi x1, x0, 0");
+            check(savedText(performance, "saved-baseline").contains("9 cycles, 3 instructions"),
+                    "Loading a new program retains the saved baseline");
+            for (int cycle = 0; cycle < 30 && step.isEnabled(); cycle++) step.doClick(0);
+            check(memory.getValueAt(0, 6).equals("0"), "Improved program leaves zero in memory");
+            check(label(workspace, "Cycle 5").isPresent(), "Skipped-store improved program takes 5 cycles");
+            click(performance, "Save improved");
+            check(savedText(performance, "saved-baseline").contains("9 cycles, 3 instructions")
+                    && savedText(performance, "saved-improved").contains("5 cycles, 1 instruction"),
+                    "Both saved summaries remain visible after a rejected comparison");
+            check(label(performance, "do not match").isPresent(), "Different final memory is rejected despite equal registers");
+            check(label(performance, "Selected outputs match").isEmpty(), "No false matching-output claim");
+            check(label(performance, "Measured speedup: 1.800").isEmpty(), "No misleading skipped-store speedup");
+
+            click(performance, "Clear comparison");
+            check(savedText(performance, "saved-baseline").contains("not saved")
+                    && savedText(performance, "saved-improved").contains("not saved"), "Clear removes both saved summaries");
+            editor.openExample(0);
+            for (int cycle = 0; cycle < 30 && step.isEnabled(); cycle++) step.doClick(0);
+            click(performance, "Save baseline");
+            editor.setText("addi x1, x0, 2\naddi x1, x1, 3");
+            step.doClick(0);
+            check(savedText(performance, "saved-baseline").contains("5 cycles"), "Baseline remains saved during the next execution");
+            for (int cycle = 0; cycle < 30 && step.isEnabled(); cycle++) step.doClick(0);
+            click(performance, "Save improved");
+            check(label(performance, "Selected outputs match").isPresent(),
+                    "A basic built-in and equivalent edited program compare using their full final state");
+            check(label(performance, "same workload").isEmpty(), "Example/editor classification does not block a valid general comparison");
+        } finally {
+            workspace.pause();
+        }
+
+        byte[] bytes = new byte[4096];
+        bytes[4095] = (byte) 0x80;
+        Map<String, Integer> outputs = CombinedApp.comparisonOutputs("editor-program", new int[32], bytes);
+        check(outputs.size() == 32 + 1024, "Compare every memory word, including untouched zero words");
+        check(outputs.get("memory[4092]") == Integer.MIN_VALUE, "Include the last byte with little-endian word ordering");
+        bytes[4095] = 0;
+        check(outputs.get("memory[4092]") == Integer.MIN_VALUE, "Saved outputs are independent of the source snapshot");
+    }
+
     /** Runs a program to the end, feeding every snapshot to the panel, then records the run as the app does. */
     private static ProcessorSnapshot runInto(PerformancePanel panel, String source, String workload) {
-        Processor cpu = new Processor(new DataMemory());
+        DataMemory memory = new DataMemory();
+        Processor cpu = new Processor(memory);
         cpu.loadProgram(AssemblyParser.parse(source).instructions());
         ProcessorSnapshot s = cpu.snapshot();
         panel.acceptSnapshot(s);
@@ -142,7 +201,7 @@ public final class ComparisonChecks {
         }
         Map<String, Integer> outputs = workload.startsWith("same-but-all")
                 ? ExamplePrograms.intendedOutputs("all", s.registers())
-                : ExamplePrograms.intendedOutputs(workload, s.registers());
+                : CombinedApp.comparisonOutputs(workload, s.registers(), memory.snapshot());
         panel.setCompletedRun(workload, ExamplePrograms.inputId(workload), outputs);
         return s;
     }
@@ -156,6 +215,11 @@ public final class ComparisonChecks {
             }
         }
         throw new AssertionError("No button " + text);
+    }
+
+    private static String savedText(Container root, String name) {
+        return find(root, javax.swing.JTextArea.class).stream().filter(area -> name.equals(area.getName()))
+                .findFirst().orElseThrow().getText();
     }
 
     private static java.util.Optional<String> label(Container root, String fragment) {

@@ -15,6 +15,9 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import team.riscv.cpu.Processor;
 import team.riscv.memory.DataMemory;
+import team.riscv.model.MemoryAccess;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Combined desktop application with execution and its live results in one workspace. */
 public final class CombinedApp {
@@ -57,9 +60,10 @@ public final class CombinedApp {
             datapath.showSnapshot(state);
             if (state.status() == ProcessorSnapshot.Status.FINISHED && !recorded[0]) {
                 // Match runs only when they execute the same workload from the same inputs.
-                // Compare only the workload's intended outputs, not scratch registers (e.g. x5).
-                member3.setCompletedRun(workload[0], ExamplePrograms.inputId(workload[0]),
-                        ExamplePrograms.intendedOutputs(workload[0], state.registers()));
+                // Compare intended registers and ALL data memory, including untouched zero words.
+                String comparison = comparisonWorkload(workload[0]);
+                member3.setCompletedRun(comparison, ExamplePrograms.inputId(comparison),
+                        comparisonOutputs(workload[0], state.registers(), memory.snapshot()));
                 recorded[0] = true;
             } else if (state.status() != ProcessorSnapshot.Status.FINISHED) {
                 recorded[0] = false;
@@ -69,6 +73,28 @@ public final class CombinedApp {
         return new SimulationWorkspace(
                 processorPage(processorPanel, editor, datapath, workload, recorded),
                 processorPanel, member3.memoryView(), member3.performanceView(), datapath);
+    }
+
+    /** Basic examples and typed programs share reset inputs and compare their complete final state. */
+    private static String comparisonWorkload(String workload) {
+        return ExamplePrograms.COMPARISON_WORKLOAD.equals(workload) || ExamplePrograms.DOT_PRODUCT_WORKLOAD.equals(workload)
+                ? workload : AssemblyEditorPanel.EDITOR_WORKLOAD;
+    }
+
+    /** Capture complete final memory as outputs; per-cycle write events miss earlier stores. */
+    static Map<String, Integer> comparisonOutputs(String workload, int[] registers, byte[] memory) {
+        if (memory == null || memory.length != MemoryAccess.SIZE_BYTES) {
+            throw new IllegalArgumentException("Supply all 4096 data-memory bytes for comparison.");
+        }
+        Map<String, Integer> outputs = new LinkedHashMap<>(ExamplePrograms.intendedOutputs(workload, registers));
+        for (int address = 0; address < memory.length; address += 4) {
+            int word = Byte.toUnsignedInt(memory[address])
+                    | Byte.toUnsignedInt(memory[address + 1]) << 8
+                    | Byte.toUnsignedInt(memory[address + 2]) << 16
+                    | Byte.toUnsignedInt(memory[address + 3]) << 24;
+            outputs.put("memory[" + address + "]", word);
+        }
+        return Map.copyOf(outputs);
     }
 
     /** Fit execution above the editor in the left pane without a scrolling page. */

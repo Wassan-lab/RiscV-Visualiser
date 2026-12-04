@@ -24,6 +24,8 @@ public final class PerformancePanel extends JPanel {
     private final JLabel theoreticalDetail = new JLabel();
     private final JLabel measured = new JLabel("Measured speedup: —");
     private final JLabel comparisonStatus = new JLabel("Save two completed runs to compare.");
+    private final JTextArea savedBaseline = ResponsiveLayout.text("Baseline: not saved", 12, false, UiTheme.MUTED);
+    private final JTextArea savedImproved = ResponsiveLayout.text("Improved: not saved", 12, false, UiTheme.MUTED);
     private final JSlider affected = new JSlider(0, 100, 50);
     private final JSpinner localSpeedup = new JSpinner(new SpinnerNumberModel(2.0, 1.0, 100.0, 0.5));
     private final JLabel fractionLabel = new JLabel();
@@ -146,6 +148,12 @@ public final class PerformancePanel extends JPanel {
         compareCard.add(ResponsiveLayout.text("Compare completed runs with matching inputs and outputs.",
                 12, false, UiTheme.MUTED));
         compareCard.add(Box.createVerticalStrut(14));
+        savedBaseline.setName("saved-baseline");
+        savedImproved.setName("saved-improved");
+        compareCard.add(savedBaseline);
+        compareCard.add(Box.createVerticalStrut(4));
+        compareCard.add(savedImproved);
+        compareCard.add(Box.createVerticalStrut(8));
         JPanel buttons = new JPanel(ResponsiveLayout.flow(FlowLayout.LEFT, 8));
         buttons.setOpaque(false);
         JButton clear = UiTheme.button("Clear comparison", false);
@@ -238,6 +246,10 @@ public final class PerformancePanel extends JPanel {
     }
 
     private void updateComparison() {
+        savedBaseline.setText(savedRunText("Baseline", baseline));
+        savedImproved.setText(savedRunText("Improved", improved));
+        savedBaseline.revalidate();
+        savedImproved.revalidate();
         measured.setText("Measured speedup: —");
         comparisonStatus.setToolTipText(null);
         bars.setRuns(null, null);
@@ -251,12 +263,23 @@ public final class PerformancePanel extends JPanel {
             double speedup = PerformanceEngine.measuredSpeedup(baseline, improved);
             measured.setText(String.format(Locale.ROOT, "Measured speedup: %.3f×", speedup));
             comparisonStatus.setText("Selected outputs match · " + baseline.workloadId());
-            comparisonStatus.setToolTipText("Inputs: " + baseline.inputId() + "; outputs: " + baseline.outputs());
+            comparisonStatus.setToolTipText("Inputs: " + baseline.inputId()
+                    + "; verified output values: " + baseline.outputs().size()
+                    + (baseline.outputs().containsKey("memory[0]") ? " (registers and all 4096 data-memory bytes)." : "."));
             bars.setRuns(baseline, improved);
         } catch (IllegalArgumentException ex) {
             comparisonStatus.setText(ex.getMessage());
             comparisonStatus.setToolTipText(ex.getMessage());
         }
+    }
+
+    private static String savedRunText(String role, RunResult run) {
+        if (run == null) return role + ": not saved";
+        String workload = run.workloadId().equals(AssemblyEditorPanel.EDITOR_WORKLOAD)
+                ? "general program" : run.workloadId();
+        long instructions = run.metrics().completedInstructions();
+        return String.format(Locale.ROOT, "%s saved: %d cycles, %d %s (%s)",
+                role, run.metrics().cycles(), instructions, instructions == 1 ? "instruction" : "instructions", workload);
     }
 
     /** Repaint the entire slider on every movement to prevent stale thumb trails. */
